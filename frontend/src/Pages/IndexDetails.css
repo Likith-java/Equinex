@@ -1,0 +1,81 @@
+.index-details-page {
+  min-height: 100vh;
+  padding: 40px;
+  color: #ffffff;
+  background: #071522;
+}
+
+.index-back-button {
+  margin-bottom: 28px;
+  padding: 10px 16px;
+  color: #8fc3ff;
+  background: #0d2133;
+  border: 1px solid #23445f;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.index-details-description {
+  color: #8fa9c2;
+  margin-bottom: 28px;
+}
+
+.index-details-card {
+  max-width: 600px;
+  padding: 28px;
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 12px;
+}
+
+.index-details-card h2 {
+  font-size: 32px;
+  margin: 12px 0;
+}
+
+.index-details-positive {
+  color: #00d897;
+}
+
+.index-details-note {
+  color: #8fa9c2;
+  font-size: 13px;
+  margin-top: 18px;
+}
+
+.app-layout.theme-light .index-details-page {
+  background: #f3f6fb;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .index-details-card {
+  background: #ffffff;
+  border-color: #e0e7ef;
+}
+
+.app-layout.theme-light .index-details-description,
+.app-layout.theme-light .index-details-note {
+  color: #64748b;
+}
+.index-detail-chart {
+  width: 100%;
+  height: 180px;
+  margin-top: 28px;
+  overflow: hidden;
+}
+
+.index-detail-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.index-chart-caption {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #8fa9c2;
+}
+
+.app-layout.theme-light .index-chart-caption {
+  color: #64748b;
+}

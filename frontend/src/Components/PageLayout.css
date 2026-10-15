@@ -1,0 +1,206 @@
+/* ==========================================================================
+   PAGE LAYOUT - one consistent frame for every page in the sidebar.
+   Every page is rendered inside <div class="page-container"> (AppLayout.jsx),
+   so spacing, width and headings are controlled here, in one place.
+   ========================================================================== */
+
+/* ----- 1. Theme colours shared by every page --------------------------- */
+.app-layout.theme-dark {
+  --eq-bg: #071421;
+  --eq-card: #0c2135;
+  --eq-card-soft: #0a1b2d;
+  --eq-border: #203d56;
+  --eq-text: #f0f5fa;
+  --eq-muted: #91a6ba;
+  --eq-input: #081a2b;
+  --eq-accent: #2b8cff;
+  --eq-accent-soft: rgba(43, 140, 255, 0.16);
+  --eq-hover: #152b41;
+  --eq-pos: #39c894;
+  --eq-neg: #f0616d;
+  --eq-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.app-layout.theme-light {
+  --eq-bg: #f3f6fb;
+  --eq-card: #ffffff;
+  --eq-card-soft: #f7f9fc;
+  --eq-border: #e0e7ef;
+  --eq-text: #1c2938;
+  --eq-muted: #64748b;
+  --eq-input: #ffffff;
+  --eq-accent: #2563eb;
+  --eq-accent-soft: rgba(37, 99, 235, 0.1);
+  --eq-hover: #edf3fa;
+  --eq-pos: #0f9f6e;
+  --eq-neg: #d93a4a;
+  --eq-shadow: 0 8px 24px rgba(33, 90, 199, 0.1);
+}
+
+/* ----- 2. The blue strip above/below when scrolling --------------------
+   The browser window itself used to be able to scroll/bounce, which showed
+   the page background (#071522, dark blue) outside the app. Now the window
+   is locked while the app is open, and the background follows the theme.   */
+html.app-shell-active,
+html.app-shell-active body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+html.app-shell-active[data-theme="light"],
+html.app-shell-active[data-theme="light"] body {
+  background: #f3f6fb;
+}
+
+html.app-shell-active[data-theme="dark"],
+html.app-shell-active[data-theme="dark"] body {
+  background: #071421;
+}
+
+.app-layout {
+  height: 100dvh;
+}
+
+.app-layout .app-layout-content,
+.app-layout .dashboard-dashboard-sidebar {
+  overscroll-behavior: none;
+}
+
+/* ----- 3. The scrolling area and the page frame ------------------------ */
+.app-layout .app-layout-content.dashboard-content {
+  padding: 0;
+  max-width: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+.page-container {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 32px 40px 56px;
+  box-sizing: border-box;
+}
+
+/* Every page used to add its own padding/min-height/background on top of the
+   layout's padding. That doubled the gaps (the big empty area on the Markets
+   page) - so each page root is neutralised here.                            */
+.page-container > :is(
+  .dashboard-page, .markets-page, .portfolio-page, .ai-page, .history-page,
+  .profile-page, .notifications-page, .index-details-page, .stock-details,
+  .sci-page, .gcal-page
+) {
+  width: 100%;
+  max-width: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-sizing: border-box;
+}
+
+/* ----- 4. Same heading size and gap on every page ---------------------- */
+.page-container :is(
+  .welcome-section h1, .markets-page > h1, .portfolio-header h1, .ai-heading h1,
+  .history-heading h1, .profile-heading h1, .notifications-page-header h1,
+  .sci-heading h1, .index-details-page > h1, .stock-header h1, .gcal-heading h1
+) {
+  margin: 0 0 6px !important;
+  font-size: 30px !important;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page-container :is(
+  .welcome-section p, .markets-subtitle, .portfolio-header p, .ai-heading p,
+  .history-heading p, .profile-heading p, .notifications-page-header p,
+  .sci-heading p, .index-details-description, .gcal-heading p
+) {
+  margin: 0 !important;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.page-container :is(
+  .welcome-section, .markets-subtitle, .portfolio-header, .ai-heading,
+  .history-heading, .profile-heading, .notifications-page-header,
+  .sci-heading, .gcal-heading
+) {
+  margin-bottom: 28px !important;
+}
+
+.page-container .markets-page .markets-subtitle {
+  margin-bottom: 24px !important;
+}
+
+/* Gaps between the blocks inside pages */
+.page-container :is(.popular-section, .indices-section) {
+  margin-top: 32px;
+}
+
+.page-container :is(.portfolio-section-title, .section-title) {
+  margin: 32px 0 14px;
+  font-size: 20px;
+}
+
+.page-container .portfolio-summary,
+.page-container .history-summary,
+.page-container .summary-grid {
+  margin-top: 0;
+  margin-bottom: 28px;
+}
+
+.page-container .section {
+  margin-top: 32px;
+}
+
+.page-container .lower-grid {
+  margin-top: 32px;
+}
+
+.page-container .stock-header {
+  margin-bottom: 24px;
+}
+
+.page-container .notifications-page,
+.page-container .profile-page {
+  font-size: inherit;
+}
+
+/* Profile / Settings keep their own inner layout but use the same frame */
+.page-container .profile-page > .profile-heading {
+  margin-top: 0;
+}
+
+/* Back links */
+.page-container .index-back-button {
+  margin-bottom: 20px;
+}
+
+/* ----- 5. Tablet / phone ------------------------------------------------ */
+@media (max-width: 1000px) {
+  .page-container {
+    padding: 26px 24px 48px;
+  }
+}
+
+@media (max-width: 700px) {
+  .page-container {
+    padding: 20px 16px 40px;
+  }
+
+  .page-container :is(
+    .welcome-section h1, .markets-page > h1, .portfolio-header h1, .ai-heading h1,
+    .history-heading h1, .profile-heading h1, .notifications-page-header h1,
+    .sci-heading h1, .index-details-page > h1, .stock-header h1, .gcal-heading h1
+  ) {
+    font-size: 24px !important;
+  }
+}

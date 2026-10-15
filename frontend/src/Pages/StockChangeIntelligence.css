@@ -1,0 +1,283 @@
+/* Stock Change Intelligence - uses the shared theme colours (PageLayout.css) */
+
+.app-layout .sci-page {
+  color: var(--eq-text);
+}
+
+.app-layout .sci-page .sci-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--eq-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.app-layout .sci-page .sci-heading p,
+.app-layout .sci-page .sci-search-card > p,
+.app-layout .sci-page .sci-panel > p,
+.app-layout .sci-page small {
+  color: var(--eq-muted);
+}
+
+.app-layout .sci-page .sci-search-card,
+.app-layout .sci-page .sci-summary-card,
+.app-layout .sci-page .sci-panel {
+  margin-bottom: 20px;
+  padding: 22px;
+  border: 1px solid var(--eq-border);
+  border-radius: 16px;
+  background: var(--eq-card);
+  box-shadow: var(--eq-shadow);
+}
+
+.app-layout .sci-page .sci-search-card h2,
+.app-layout .sci-page .sci-panel h2,
+.app-layout .sci-page .sci-summary-card h2,
+.app-layout .sci-page .sci-summary-card h3 {
+  margin: 0 0 8px;
+}
+
+.app-layout .sci-page .sci-search-card > p,
+.app-layout .sci-page .sci-panel > p {
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+
+.app-layout .sci-page .sci-search,
+.app-layout .sci-page .sci-stock-title {
+  display: flex;
+  gap: 14px;
+}
+
+.app-layout .sci-page .sci-stock-title {
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.app-layout .sci-page .sci-stock-title p {
+  margin: 0;
+  color: var(--eq-muted);
+}
+
+.app-layout .sci-page .sci-current-price {
+  text-align: right;
+}
+
+.app-layout .sci-page .sci-current-price span {
+  display: block;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+
+.app-layout .sci-page .sci-current-price strong {
+  font-size: 24px;
+}
+
+.app-layout .sci-page input,
+.app-layout .sci-page textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 10px;
+  background: var(--eq-input);
+  color: var(--eq-text);
+  font: inherit;
+  outline: none;
+}
+
+.app-layout .sci-page input:focus,
+.app-layout .sci-page textarea:focus {
+  border-color: var(--eq-accent);
+  box-shadow: 0 0 0 3px var(--eq-accent-soft);
+}
+
+.app-layout .sci-page .sci-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-layout .sci-page button {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--eq-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-layout .sci-page button:hover {
+  filter: brightness(1.1);
+}
+
+.app-layout .sci-page button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.app-layout .sci-page .sci-tickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.app-layout .sci-page .sci-tickers button {
+  padding: 6px 14px;
+  border: 1px solid var(--eq-border);
+  background: transparent;
+  color: var(--eq-text);
+  font-size: 13px;
+}
+
+.app-layout .sci-page .sci-tickers button:hover {
+  background: var(--eq-hover);
+  filter: none;
+}
+
+.app-layout .sci-page .sci-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.app-layout .sci-page .sci-metrics article {
+  padding: 16px;
+  border: 1px solid var(--eq-border);
+  border-radius: 12px;
+  background: var(--eq-card-soft);
+}
+
+.app-layout .sci-page .sci-metrics span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+
+.app-layout .sci-page .sci-metrics strong {
+  display: block;
+  font-size: 22px;
+}
+
+.app-layout .sci-page .sci-metrics small {
+  display: block;
+  margin-top: 4px;
+}
+
+.app-layout .sci-page .sci-first-visit {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--eq-accent-soft);
+  color: var(--eq-text);
+  line-height: 1.6;
+}
+
+.app-layout .sci-page .sci-positive { color: var(--eq-pos); }
+.app-layout .sci-page .sci-negative { color: var(--eq-neg); }
+
+.app-layout .sci-page .sci-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-layout .sci-page .sci-form label {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-layout .sci-page .sci-form button {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+
+.app-layout .sci-page .sci-news-item {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--eq-border);
+  border-radius: 12px;
+  background: var(--eq-card-soft);
+}
+
+.app-layout .sci-page .sci-news-item h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.app-layout .sci-page .sci-news-item p {
+  margin: 0 0 10px;
+  color: var(--eq-muted);
+  line-height: 1.6;
+}
+
+.app-layout .sci-page .sci-news-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.app-layout .sci-page .sci-news-meta a {
+  color: var(--eq-accent);
+  font-weight: 600;
+}
+
+.app-layout .sci-page .sci-link-button {
+  margin-left: auto;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--eq-neg);
+  font-size: 13px;
+}
+
+.app-layout .sci-page .sci-timeline-item {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--eq-border);
+}
+
+.app-layout .sci-page .sci-timeline-item p {
+  margin: 4px 0;
+}
+
+.app-layout .sci-page .sci-timeline-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--eq-accent);
+  box-shadow: 0 0 0 4px var(--eq-accent-soft);
+}
+
+@media (max-width: 800px) {
+  .app-layout .sci-page .sci-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .app-layout .sci-page .sci-search {
+    flex-direction: column;
+  }
+}
+
+.app-layout .sci-page .sci-subhead {
+  margin: 18px 0 8px;
+  color: var(--eq-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-layout .sci-page .sci-none {
+  margin: 0;
+  color: var(--eq-muted);
+}

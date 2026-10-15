@@ -1,0 +1,14 @@
+.equinex-logo {
+  width: 150px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.equinex-logo.large {
+  width: 260px;
+}
+
+.equinex-logo.small {
+  width: 120px;
+}

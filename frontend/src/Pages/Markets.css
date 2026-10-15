@@ -1,0 +1,304 @@
+.markets-page {
+  min-height: 100vh;
+  padding: 40px;
+  color: white;
+  background:
+    radial-gradient(circle at top right, rgba(43, 140, 255, 0.08), transparent 35%),
+    #071522;
+  animation: fadeUp 0.5s ease;
+}
+
+.markets-page h1 {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.markets-subtitle {
+  color: #8fa9c2;
+  margin-bottom: 30px;
+}
+
+/* Search */
+
+.market-search {
+  width: 500px;
+  max-width: 100%;
+  padding: 14px 18px;
+  border: 1px solid #23445f;
+  border-radius: 10px;
+  background: #0d2133;
+  color: white;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 40px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.market-search:focus-within {
+  border-color: #2b8cff;
+  box-shadow: 0 0 20px rgba(43, 140, 255, 0.12);
+}
+
+.market-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  width: 100%;
+  font-size: 15px;
+}
+
+.market-search input::placeholder {
+  color: #7190aa;
+}
+
+/* Popular stocks */
+
+.popular-section h2 {
+  margin-bottom: 18px;
+}
+
+.stock-list {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 12px;
+  overflow: hidden;
+  max-width: 1000px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.stock-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 100px;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #1d405c;
+}
+
+.stock-row:last-child {
+  border-bottom: none;
+}
+
+.stock-row:hover {
+  background: #112b41;
+  transform: translateX(4px);
+}
+
+.stock-row strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.stock-row span {
+  color: #7190aa;
+  font-size: 13px;
+}
+
+.positive {
+  color: #00d897;
+}
+
+.negative {
+  color: #ff5c70;
+}
+
+.stock-row button {
+  background: transparent;
+  border: 1px solid #2b8cff;
+  color: #2b8cff;
+  padding: 8px 16px;
+  border-radius: 6px;
+}
+
+.stock-row button:hover {
+  background: #2b8cff;
+  color: white;
+  box-shadow: 0 0 15px rgba(43, 140, 255, 0.25);
+  transform: translateY(-2px);
+}
+
+/* No results */
+
+.no-results {
+  padding: 30px;
+  text-align: center;
+  color: #8fa9c2;
+}
+
+/* Indices */
+
+.indices-section {
+  margin-top: 40px;
+}
+
+.indices-section h2 {
+  margin-bottom: 18px;
+}
+
+.indices-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.index-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.index-card:hover {
+  border-color: #2b8cff;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 25px rgba(43, 140, 255, 0.1);
+}
+
+.index-name {
+  color: #8fa9c2;
+  font-size: 14px;
+}
+
+.index-card h3 {
+  font-size: 24px;
+  margin: 10px 0 5px;
+}
+
+.index-card p {
+  margin: 0;
+}
+
+.mini-chart {
+  font-size: 35px;
+}
+
+/* Mobile */
+
+@media (max-width: 800px) {
+  .markets-page {
+    padding: 25px;
+  }
+
+  .stock-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .indices-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== MARKETS PAGE LIGHT MODE ===== */
+
+.app-layout.theme-light .markets-page {
+  min-height: 100%;
+  background: #f3f6fb;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .markets-page h1,
+.app-layout.theme-light .markets-page h2 {
+  color: #1c2938;
+}
+
+.app-layout.theme-light .markets-page .markets-subtitle {
+  color: #64748b;
+}
+
+/* Search box */
+.app-layout.theme-light .markets-page .market-search {
+  background: #ffffff;
+  color: #64748b;
+  border-color: #dce4ee;
+}
+
+.app-layout.theme-light .markets-page .market-search input {
+  background: transparent;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .markets-page .market-search input::placeholder {
+  color: #8491a3;
+}
+
+/* Popular stocks section */
+.app-layout.theme-light .markets-page .stock-list {
+  background: #ffffff;
+  border-color: #e0e7ef;
+}
+
+.app-layout.theme-light .markets-page .stock-row {
+  background: #ffffff;
+  color: #1c2938;
+  border-color: #e8edf4;
+}
+
+.app-layout.theme-light .markets-page .stock-row strong {
+  color: #1c2938;
+}
+
+.app-layout.theme-light .markets-page .stock-row span {
+  color: #64748b;
+}
+
+.app-layout.theme-light .markets-page .no-results {
+  background: #ffffff;
+  color: #64748b;
+}
+
+/* Market index cards */
+.app-layout.theme-light .markets-page .indices-grid {
+  color: #1c2938;
+}
+
+.app-layout.theme-light .markets-page .index-card {
+  background: #ffffff;
+  color: #1c2938;
+  border-color: #e0e7ef;
+  box-shadow: 0 4px 14px rgba(25, 45, 70, 0.05);
+}
+
+.app-layout.theme-light .markets-page .index-name {
+  color: #64748b;
+}
+
+.app-layout.theme-light .markets-page .index-card h3 {
+  color: #1c2938;
+}
+
+/* Preserve positive and negative market indicators */
+.app-layout.theme-light .markets-page .positive {
+  color: #15803d;
+}
+
+.app-layout.theme-light .markets-page .negative {
+  color: #dc2626;
+}
+button.index-card {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button.index-card:hover {
+  border-color: #2b8cff;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(43, 140, 255, 0.15);
+}
+
+button.index-card:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}

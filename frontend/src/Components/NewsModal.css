@@ -1,0 +1,145 @@
+.app-layout .news-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 10, 20, 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.app-layout .news-modal {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 28px;
+  background: var(--eq-card);
+  color: var(--eq-text);
+  border: 1px solid var(--eq-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.app-layout .news-modal h2 {
+  margin: 10px 0 6px;
+  padding-right: 28px;
+  font-size: 21px;
+  line-height: 1.35;
+  color: var(--eq-text);
+}
+
+.app-layout .news-modal h3 {
+  margin: 20px 0 6px;
+  color: var(--eq-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-layout .news-modal-meta {
+  margin: 0;
+  color: var(--eq-muted);
+  font-size: 14px;
+}
+
+.app-layout .news-modal-summary {
+  margin: 0;
+  color: var(--eq-text);
+  line-height: 1.65;
+}
+
+.app-layout .news-modal-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--eq-accent-soft);
+  color: var(--eq-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-layout .news-modal-note {
+  margin: 20px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--eq-accent-soft);
+  color: var(--eq-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.app-layout .news-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.app-layout .news-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--eq-muted);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.app-layout .news-modal-close:hover {
+  background: var(--eq-hover);
+}
+
+.app-layout .news-modal-primary,
+.app-layout .news-modal-secondary {
+  padding: 9px 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.app-layout .news-modal-primary {
+  border: 0;
+  background: var(--eq-accent);
+  color: #fff;
+}
+
+.app-layout .news-modal-secondary {
+  border: 1px solid var(--eq-border);
+  background: transparent;
+  color: var(--eq-text);
+}
+
+.app-layout .news-modal-secondary:hover {
+  background: var(--eq-hover);
+}
+
+/* Clickable news cards (Market Calendar + Stock Change Intelligence) */
+.app-layout .news-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.app-layout .news-clickable:hover,
+.app-layout .news-clickable:focus-visible {
+  border-color: var(--eq-accent);
+  outline: none;
+}
+
+.app-layout .news-clickable .news-read {
+  margin-left: auto;
+  color: var(--eq-accent);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}

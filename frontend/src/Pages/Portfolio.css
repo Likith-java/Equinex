@@ -1,0 +1,263 @@
+.portfolio-page {
+  min-height: 100vh;
+  padding: 40px;
+  background: #071522;
+  color: white;
+}
+
+.portfolio-header {
+  margin-bottom: 35px;
+}
+
+.portfolio-header h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+}
+
+.portfolio-header p {
+  margin: 0;
+  color: #8fa9c2;
+}
+
+
+/* SUMMARY */
+
+.portfolio-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.portfolio-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  padding: 25px;
+}
+
+.portfolio-card span {
+  display: block;
+  color: #8fa9c2;
+  margin-bottom: 12px;
+}
+
+.portfolio-card strong {
+  font-size: 22px;
+}
+
+
+/* HOLDINGS */
+
+.portfolio-section-title {
+  margin-bottom: 18px;
+}
+
+.holdings-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.holdings-header,
+.holding-row {
+  display: grid;
+  grid-template-columns:
+    2fr
+    0.7fr
+    1.2fr
+    1.3fr
+    1.3fr
+    1.3fr;
+
+  align-items: center;
+  gap: 15px;
+  padding: 20px 25px;
+}
+
+.holdings-header {
+  color: #8fa9c2;
+  font-size: 14px;
+  border-bottom: 1px solid #1d405c;
+}
+
+.holding-row {
+  border-bottom: 1px solid #1d405c;
+}
+
+.holding-row:last-child {
+  border-bottom: none;
+}
+
+.holding-stock strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.holding-stock span {
+  color: #8fa9c2;
+  font-size: 13px;
+}
+
+.holding-pnl strong {
+  display: block;
+}
+
+.holding-pnl span {
+  font-size: 13px;
+}
+
+.positive {
+  color: #00d897;
+}
+
+.negative {
+  color: #ff5c70;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 1000px) {
+
+  .portfolio-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .holdings-card {
+    overflow-x: auto;
+  }
+
+  .holdings-header,
+  .holding-row {
+    min-width: 850px;
+  }
+}
+
+
+@media (max-width: 600px) {
+
+  .portfolio-page {
+    padding: 25px;
+  }
+
+  .portfolio-summary {
+    grid-template-columns: 1fr;
+  }
+
+}
+@media (max-width: 1000px) {
+  .portfolio-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .holdings-card {
+    overflow-x: auto;
+  }
+
+  .holding-row {
+    min-width: 850px;
+  }
+}
+
+@media (max-width: 600px) {
+  .portfolio-page {
+    padding: 20px 15px;
+  }
+
+  .portfolio-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .portfolio-heading h1 {
+    font-size: 28px;
+  }
+}
+
+/* ===== PORTFOLIO LIGHT MODE ===== */
+
+.app-layout.theme-light .portfolio-page {
+  color: #1c2938;
+}
+
+.app-layout.theme-light .portfolio-page h1,
+.app-layout.theme-light .portfolio-page h2,
+.app-layout.theme-light .portfolio-page p {
+  color: #1c2938;
+}
+
+/* Summary cards */
+.app-layout.theme-light .portfolio-card {
+  background: #ffffff;
+  color: #1c2938;
+  border: 1px solid #e0e7ef;
+  box-shadow: 0 4px 14px rgba(25, 45, 70, 0.05);
+}
+
+/* Card labels and values */
+.app-layout.theme-light .portfolio-card span {
+  color: #64748b;
+}
+
+.app-layout.theme-light .portfolio-card strong {
+  color: #1c2938;
+}
+
+/* Holdings table container */
+.app-layout.theme-light .holdings-card {
+  background: #ffffff;
+  color: #1c2938;
+  border: 1px solid #e0e7ef;
+  box-shadow: 0 4px 14px rgba(25, 45, 70, 0.05);
+}
+
+/* Holdings header */
+.app-layout.theme-light .holdings-header {
+  background: #edf3fa;
+  color: #344256;
+  border-bottom: 1px solid #e0e7ef;
+}
+
+/* Individual holding rows */
+.app-layout.theme-light .holding-row {
+  color: #1c2938;
+  border-bottom: 1px solid #e8edf4;
+}
+
+.app-layout.theme-light .holding-stock strong {
+  color: #1c2938;
+}
+
+.app-layout.theme-light .holding-stock span {
+  color: #64748b;
+}
+
+/* Preserve profit and loss colours */
+.app-layout.theme-light .portfolio-page .positive {
+  color: #15803d;
+}
+
+.app-layout.theme-light .portfolio-page .negative {
+  color: #dc2626;
+}
+
+/* Fix the entire Portfolio page in light mode */
+
+.app-layout.theme-light .portfolio-page,
+.app-layout.theme-light .portfolio-header,
+.app-layout.theme-light .portfolio-summary,
+.app-layout.theme-light .portfolio-section-title {
+  background-color: #f3f6fb;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .portfolio-page {
+  min-height: 100%;
+}
+
+.app-layout.theme-light .portfolio-header h1,
+.app-layout.theme-light .portfolio-header p,
+.app-layout.theme-light .portfolio-section-title {
+  color: #1c2938;
+}

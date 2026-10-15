@@ -1,0 +1,180 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+
+.login-page {
+  min-height: 100vh;
+  color: white;
+  background:
+    radial-gradient(circle at 50% 45%, #123c63 0%, #071a2d 35%, #020b16 75%);
+}
+
+.top-bar {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 50px;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.signup-text {
+  font-size: 14px;
+  color: #aebdca;
+}
+
+.signup-text button {
+  margin-left: 8px;
+  border: none;
+  background: none;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.login-container {
+  min-height: calc(100vh - 80px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-card {
+  width: 420px;
+  padding: 40px;
+  border-radius: 14px;
+
+  background: rgba(12, 32, 51, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.login-card h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+  color: white;
+}
+
+.subtitle {
+  margin: 0 0 30px;
+  color: #9eafbd;
+}
+
+.login-card label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #d8e0e7;
+}
+
+.login-card input[type="text"],
+.login-card input[type="email"],
+.login-card input[type="password"] {
+  width: 100%;
+  padding: 13px;
+  margin-bottom: 20px;
+
+  border: 1px solid #29445c;
+  border-radius: 7px;
+
+  background: #081a2b;
+  color: white;
+
+  outline: none;
+}
+
+.login-card input::placeholder {
+  color: #64798b;
+}
+
+.password-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.password-heading .forgot {
+  border: none;
+  background: none;
+  color: #54a9ff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 25px;
+  color: #aebdca;
+  font-size: 13px;
+}
+
+.remember input {
+  width: auto;
+  margin: 0;
+}
+
+.login-button {
+  width: 100%;
+  padding: 13px;
+
+  border: none;
+  border-radius: 7px;
+
+  background: white;
+  color: #071a2d;
+
+  font-size: 15px;
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin: 28px 0;
+
+  color: #718596;
+  font-size: 12px;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #29445c;
+}
+
+.social-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.social-buttons button {
+  flex: 1;
+  padding: 11px;
+
+  border: 1px solid #29445c;
+  border-radius: 7px;
+
+  background: #0a2034;
+  color: white;
+
+  cursor: pointer;
+}

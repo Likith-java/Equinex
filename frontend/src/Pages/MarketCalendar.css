@@ -1,0 +1,813 @@
+/* ==========================================================================
+   Market Calendar - Google-Calendar style full page.
+   Colours come from the theme variables defined in Components/PageLayout.css.
+   Selectors start with ".app-layout .gcal-page" so they win over the older
+   global light-theme text rules.
+   ========================================================================== */
+
+.app-layout .gcal-page {
+  color: var(--eq-text);
+}
+
+.app-layout .gcal-page .gcal-muted,
+.app-layout .gcal-page .gcal-heading p {
+  color: var(--eq-muted);
+}
+
+/* ----- Calendar shell ---------------------------------------------------- */
+.app-layout .gcal-page .gcal {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 210px);
+  background: var(--eq-card);
+  border: 1px solid var(--eq-border);
+  border-radius: 16px;
+  box-shadow: var(--eq-shadow);
+  overflow: hidden;
+}
+
+.app-layout .gcal-page .gcal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--eq-border);
+}
+
+.app-layout .gcal-page .gcal-nav,
+.app-layout .gcal-page .gcal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-layout .gcal-page .gcal-nav h2 {
+  margin: 0 0 0 10px;
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--eq-text);
+}
+
+.app-layout .gcal-page .gcal-today,
+.app-layout .gcal-page .gcal-icon,
+.app-layout .gcal-page .gcal-views button {
+  border: 1px solid var(--eq-border);
+  background: transparent;
+  color: var(--eq-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-layout .gcal-page .gcal-today {
+  padding: 8px 16px;
+  border-radius: 999px;
+}
+
+.app-layout .gcal-page .gcal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.app-layout .gcal-page .gcal-today:hover,
+.app-layout .gcal-page .gcal-icon:hover,
+.app-layout .gcal-page .gcal-views button:hover {
+  background: var(--eq-hover);
+}
+
+.app-layout .gcal-page .gcal-views {
+  display: inline-flex;
+  border: 1px solid var(--eq-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.app-layout .gcal-page .gcal-views button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+}
+
+.app-layout .gcal-page .gcal-views button.selected {
+  background: var(--eq-accent-soft);
+  color: var(--eq-accent);
+}
+
+.app-layout .gcal-page .gcal-add,
+.app-layout .gcal-page .gcal-save {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--eq-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-layout .gcal-page .gcal-add:hover,
+.app-layout .gcal-page .gcal-save:hover {
+  filter: brightness(1.1);
+}
+
+/* ----- Grid -------------------------------------------------------------- */
+.app-layout .gcal-page .gcal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--eq-border);
+}
+
+.app-layout .gcal-page .gcal-weekdays span {
+  padding: 10px 8px;
+  text-align: center;
+  color: var(--eq-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.app-layout .gcal-page .gcal-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(112px, 1fr);
+}
+
+.app-layout .gcal-page .gcal-grid.week {
+  grid-auto-rows: minmax(320px, 1fr);
+}
+
+.app-layout .gcal-page .gcal-cell {
+  position: relative;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  border-right: 1px solid var(--eq-border);
+  border-bottom: 1px solid var(--eq-border);
+  cursor: pointer;
+  outline: none;
+  transition: background 0.15s ease;
+}
+
+.app-layout .gcal-page .gcal-cell:nth-child(7n) {
+  border-right: 0;
+}
+
+.app-layout .gcal-page .gcal-cell:hover,
+.app-layout .gcal-page .gcal-cell:focus-visible {
+  background: var(--eq-hover);
+}
+
+.app-layout .gcal-page .gcal-cell.outside .gcal-date {
+  color: var(--eq-muted);
+  opacity: 0.55;
+}
+
+.app-layout .gcal-page .gcal-date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  margin-bottom: 4px;
+  border-radius: 13px;
+  color: var(--eq-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-layout .gcal-page .gcal-cell.today .gcal-date {
+  background: var(--eq-accent);
+  color: #fff;
+}
+
+.app-layout .gcal-page .gcal-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-layout .gcal-page .gcal-chip,
+.app-layout .gcal-page .gcal-more {
+  display: block;
+  width: 100%;
+  padding: 3px 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-layout .gcal-page .gcal-more {
+  background: transparent;
+  color: var(--eq-muted);
+}
+
+.app-layout .gcal-page .gcal-more:hover {
+  color: var(--eq-accent);
+}
+
+/* Event colours (chips, dots, badges, legend) */
+.app-layout .gcal-page .gcal-chip.blue,   .app-layout .gcal-page .gcal-badge.blue   { background: #2b6fdc; color: #fff; }
+.app-layout .gcal-page .gcal-chip.green,  .app-layout .gcal-page .gcal-badge.green  { background: #12a371; color: #fff; }
+.app-layout .gcal-page .gcal-chip.purple, .app-layout .gcal-page .gcal-badge.purple { background: #7c4fd8; color: #fff; }
+.app-layout .gcal-page .gcal-chip.orange, .app-layout .gcal-page .gcal-badge.orange { background: #e0760f; color: #fff; }
+.app-layout .gcal-page .gcal-chip.note,   .app-layout .gcal-page .gcal-badge.note   {
+  background: transparent;
+  color: var(--eq-text);
+  box-shadow: inset 0 0 0 1px var(--eq-accent), inset 3px 0 0 var(--eq-accent);
+}
+
+.app-layout .gcal-page .gcal-legend i,
+.app-layout .gcal-page .gcal-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+}
+
+.app-layout .gcal-page i.blue   { background: #2b6fdc; }
+.app-layout .gcal-page i.green  { background: #12a371; }
+.app-layout .gcal-page i.purple { background: #7c4fd8; }
+.app-layout .gcal-page i.orange { background: #e0760f; }
+.app-layout .gcal-page i.note   { background: transparent; box-shadow: inset 0 0 0 2px var(--eq-accent); }
+
+.app-layout .gcal-page .gcal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--eq-border);
+  color: var(--eq-muted);
+  font-size: 12px;
+}
+
+.app-layout .gcal-page .gcal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--eq-muted);
+}
+
+/* ----- News -------------------------------------------------------------- */
+.app-layout .gcal-page .gcal-news {
+  margin-top: 32px;
+}
+
+.app-layout .gcal-page .gcal-news-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.app-layout .gcal-page .gcal-news-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.app-layout .gcal-page .gcal-news-heading input,
+.app-layout .gcal-page .gcal-form input,
+.app-layout .gcal-page .gcal-form textarea {
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 10px;
+  background: var(--eq-input);
+  color: var(--eq-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.app-layout .gcal-page .gcal-news-heading input {
+  width: min(280px, 100%);
+}
+
+.app-layout .gcal-page input:focus {
+  border-color: var(--eq-accent);
+  box-shadow: 0 0 0 3px var(--eq-accent-soft);
+}
+
+.app-layout.theme-dark .gcal-page input[type="time"] {
+  color-scheme: dark;
+}
+
+.app-layout .gcal-page .gcal-news-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.app-layout .gcal-page .gcal-news-filters button {
+  padding: 7px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--eq-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-layout .gcal-page .gcal-news-filters button.selected {
+  background: var(--eq-accent-soft);
+  border-color: var(--eq-accent);
+  color: var(--eq-accent);
+}
+
+.app-layout .gcal-page .gcal-news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-layout .gcal-page .gcal-news-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--eq-card);
+  border: 1px solid var(--eq-border);
+  border-radius: 12px;
+}
+
+.app-layout .gcal-page .gcal-news-row:hover {
+  background: var(--eq-hover);
+}
+
+.app-layout .gcal-page .gcal-news-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 700;
+  background: #2b6fdc;
+}
+
+.app-layout .gcal-page .gcal-news-icon.green  { background: #12a371; }
+.app-layout .gcal-page .gcal-news-icon.purple { background: #7c4fd8; }
+.app-layout .gcal-page .gcal-news-icon.red    { background: #d93a4a; }
+.app-layout .gcal-page .gcal-news-icon.orange { background: #e0760f; }
+.app-layout .gcal-page .gcal-news-icon.cyan   { background: #0e8ba3; }
+
+.app-layout .gcal-page .gcal-news-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-layout .gcal-page .gcal-news-copy h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.app-layout .gcal-page .gcal-news-copy p {
+  margin: 0;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+
+.app-layout .gcal-page .gcal-news-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--eq-accent-soft);
+  color: var(--eq-accent);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-layout .gcal-page .gcal-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--eq-muted);
+}
+
+/* ----- Pop-ups ----------------------------------------------------------- */
+.app-layout .gcal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 10, 20, 0.6);
+  backdrop-filter: blur(3px);
+}
+
+.app-layout .gcal-modal {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 26px;
+  background: var(--eq-card);
+  color: var(--eq-text);
+  border: 1px solid var(--eq-border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.app-layout .gcal-modal h2 {
+  margin: 0 0 12px;
+  padding-right: 32px;
+  font-size: 20px;
+  color: var(--eq-text);
+}
+
+.app-layout .gcal-modal .gcal-muted {
+  margin: 0 0 12px;
+  color: var(--eq-muted);
+  font-size: 14px;
+}
+
+.app-layout .gcal-modal .gcal-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--eq-muted);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.app-layout .gcal-modal .gcal-close:hover {
+  background: var(--eq-hover);
+}
+
+.app-layout .gcal-modal .gcal-subhead {
+  margin: 18px 0 8px;
+  color: var(--eq-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.app-layout .gcal-modal .gcal-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-layout .gcal-modal .gcal-day-list button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--eq-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--eq-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-layout .gcal-modal .gcal-day-list button:hover {
+  background: var(--eq-hover);
+}
+
+.app-layout .gcal-modal .gcal-day-list .gcal-dot {
+  margin-top: 5px;
+}
+
+.app-layout .gcal-modal .gcal-day-list strong {
+  display: block;
+  font-size: 14px;
+}
+
+.app-layout .gcal-modal .gcal-day-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+
+.app-layout .gcal-modal .gcal-dot.blue   { background: #2b6fdc; }
+.app-layout .gcal-modal .gcal-dot.green  { background: #12a371; }
+.app-layout .gcal-modal .gcal-dot.purple { background: #7c4fd8; }
+.app-layout .gcal-modal .gcal-dot.orange { background: #e0760f; }
+.app-layout .gcal-modal .gcal-dot.note   { background: transparent; box-shadow: inset 0 0 0 2px var(--eq-accent); }
+
+.app-layout .gcal-modal .gcal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-layout .gcal-modal .gcal-form input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 10px;
+  background: var(--eq-input);
+  color: var(--eq-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.app-layout .gcal-modal .gcal-form input:focus {
+  border-color: var(--eq-accent);
+  box-shadow: 0 0 0 3px var(--eq-accent-soft);
+}
+
+.app-layout.theme-dark .gcal-modal input[type="time"] {
+  color-scheme: dark;
+}
+
+.app-layout .gcal-modal .gcal-form-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.app-layout .gcal-modal .gcal-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.app-layout .gcal-modal .gcal-form .gcal-subhead {
+  margin: 20px 0 2px;
+}
+
+.app-layout .gcal-modal .gcal-save {
+  align-self: flex-start;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--eq-accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-layout .gcal-modal .gcal-form-actions .gcal-save {
+  align-self: auto;
+}
+
+.app-layout .gcal-modal .gcal-secondary,
+.app-layout .gcal-modal .gcal-delete {
+  padding: 9px 18px;
+  border: 1px solid var(--eq-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--eq-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-layout .gcal-modal .gcal-delete {
+  margin-right: auto;
+  border-color: rgba(240, 97, 109, 0.5);
+  color: var(--eq-neg);
+}
+
+.app-layout .gcal-modal .gcal-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-layout .gcal-modal .gcal-badge.blue   { background: #2b6fdc; color: #fff; }
+.app-layout .gcal-modal .gcal-badge.green  { background: #12a371; color: #fff; }
+.app-layout .gcal-modal .gcal-badge.purple { background: #7c4fd8; color: #fff; }
+.app-layout .gcal-modal .gcal-badge.orange { background: #e0760f; color: #fff; }
+.app-layout .gcal-modal .gcal-badge.note   { background: var(--eq-accent-soft); color: var(--eq-accent); box-shadow: none; }
+
+.app-layout .gcal-modal .gcal-event-detail {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--eq-text);
+}
+
+.app-layout .gcal-modal .gcal-description {
+  margin: 0 0 14px;
+  color: var(--eq-muted);
+  line-height: 1.6;
+}
+
+.app-layout .gcal-modal .gcal-disclaimer {
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--eq-accent-soft);
+  color: var(--eq-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ----- Small screens ----------------------------------------------------- */
+@media (max-width: 800px) {
+  .app-layout .gcal-page .gcal-grid {
+    grid-auto-rows: minmax(84px, 1fr);
+  }
+
+  .app-layout .gcal-page .gcal-chip {
+    font-size: 10px;
+    padding: 2px 4px;
+  }
+
+  .app-layout .gcal-page .gcal-nav h2 {
+    font-size: 17px;
+  }
+
+  .app-layout .gcal-page .gcal-grid.week {
+    grid-auto-rows: minmax(220px, 1fr);
+  }
+}
+
+/* ----- Back link + toast ------------------------------------------------- */
+.app-layout .gcal-page .gcal-back {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--eq-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-layout .gcal-toast {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 3000;
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: var(--eq-pos);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* ----- News & Events page (compact calendar + news) ---------------------- */
+.app-layout .gcal-page .gcal-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+
+.app-layout .gcal-page .gcal-split .gcal-news {
+  margin-top: 0;
+}
+
+.app-layout .gcal-page .gcal-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.app-layout .gcal-page .gcal-mini,
+.app-layout .gcal-page .gcal-upcoming {
+  padding: 18px;
+  background: var(--eq-card);
+  border: 1px solid var(--eq-border);
+  border-radius: 16px;
+  box-shadow: var(--eq-shadow);
+}
+
+.app-layout .gcal-page .gcal-mini {
+  width: 100%;
+  color: var(--eq-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-layout .gcal-page .gcal-mini:hover {
+  border-color: var(--eq-accent);
+}
+
+.app-layout .gcal-page .gcal-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.app-layout .gcal-page .gcal-mini-head strong {
+  font-size: 16px;
+}
+
+.app-layout .gcal-page .gcal-mini-head span {
+  color: var(--eq-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app-layout .gcal-page .gcal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.app-layout .gcal-page .gcal-mini-grid b {
+  padding: 4px 0;
+  color: var(--eq-muted);
+  font-size: 11px;
+}
+
+.app-layout .gcal-page .gcal-mini-grid span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--eq-text);
+}
+
+.app-layout .gcal-page .gcal-mini-grid span.dim { opacity: 0.35; }
+.app-layout .gcal-page .gcal-mini-grid span.today { background: var(--eq-accent); color: #fff; font-weight: 700; }
+.app-layout .gcal-page .gcal-mini-grid span.has::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--eq-accent);
+}
+.app-layout .gcal-page .gcal-mini-grid span.today.has::after { background: #fff; }
+
+.app-layout .gcal-page .gcal-upcoming h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.app-layout .gcal-page .gcal-upcoming ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-layout .gcal-page .gcal-upcoming li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.app-layout .gcal-page .gcal-upcoming .when {
+  min-width: 46px;
+  padding: 6px 0;
+  border-radius: 8px;
+  background: var(--eq-accent-soft);
+  color: var(--eq-accent);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.app-layout .gcal-page .gcal-upcoming li strong {
+  display: block;
+  font-size: 14px;
+}
+
+.app-layout .gcal-page .gcal-upcoming li small {
+  color: var(--eq-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .app-layout .gcal-page .gcal-split {
+    grid-template-columns: 1fr;
+  }
+}

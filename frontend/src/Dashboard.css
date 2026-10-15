@@ -1,0 +1,1380 @@
+/* ===== DASHBOARD BASE ===== */
+.dashboard {
+  min-height: 100vh;
+  background: #06111d;
+  color: #f4f7fa;
+  font-family: Arial, sans-serif;
+}
+
+/* ===== TOP NAVBAR ===== */
+.dashboard-navbar {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 30px;
+  background: #081827;
+  border-bottom: 1px solid #183044;
+}
+
+.search-box {
+  width: 420px;
+  max-width: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #0c2032;
+  border: 1px solid #1d3a51;
+  border-radius: 8px;
+}
+
+.search-box input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: white;
+}
+
+.search-box input::placeholder {
+  color: #8ca0b1;
+}
+
+.profile {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  text-decoration: none;
+}
+
+.profile-avatar {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #6840c8;
+  font-weight: 600;
+}
+
+/* ===== DASHBOARD BODY ===== */
+.dashboard-body {
+  display: flex;
+  min-height: calc(100vh - 72px);
+}
+
+/* ===== COLOURFUL SIDEBAR ===== */
+/* Matches the class in Dashboard.jsx */
+.dashboard-dashboard-sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  padding: 24px 12px;
+  background: #091827;
+  border-right: 1px solid #20364e;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-dashboard-sidebar nav,
+.dashboard-dashboard-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: none;
+}
+
+.dashboard-dashboard-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid #20364e;
+}
+
+.dashboard-dashboard-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 13px;
+  color: #a8b9cc;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.dashboard-dashboard-sidebar a:hover {
+  background: #152b41;
+  color: white;
+  transform: translateX(3px);
+}
+
+/* Emoji/icon styling */
+.dashboard-sidebar-icon {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  border-radius: 8px;
+}
+
+.icon-home {
+  background: #183c65;
+  color: #60a5fa;
+}
+
+.icon-markets {
+  background: #123e37;
+  color: #34d399;
+}
+
+
+.icon-portfolio {
+  background: #392858;
+  color: #c084fc;
+}
+
+.icon-ai {
+  background: #4b2b20;
+  color: #fb923c;
+}
+
+.icon-calendar {
+  background: #123f4b;
+  color: #22d3ee;
+}
+
+.icon-history {
+  background: #392d52;
+  color: #c4b5fd;
+}
+
+.icon-settings {
+  background: #49351b;
+  color: #fbbf24;
+}
+
+/* Active navigation item */
+.dashboard-dashboard-sidebar a.active {
+  background: linear-gradient(110deg, #164b83, #253b80);
+  border-color: #3478bd;
+  color: #ffffff;
+  box-shadow: 0 4px 18px rgba(43, 140, 255, 0.18);
+}
+
+/* ===== MAIN CONTENT ===== */
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+  max-width: 1500px;
+}
+
+.welcome-section h1 {
+  margin: 0 0 7px;
+  font-size: 27px;
+}
+
+.welcome-section p {
+  margin: 0;
+  color: #91a6ba;
+}
+
+/* ===== SUMMARY CARDS ===== */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.summary-card {
+  padding: 22px;
+  background: #0c2135;
+  border: 1px solid #203d56;
+  border-radius: 12px;
+}
+
+.summary-card span {
+  color: #a5b8ca;
+  font-size: 13px;
+}
+
+.summary-card h2 {
+  margin: 12px 0 7px;
+  font-size: 25px;
+}
+
+.summary-card p {
+  margin: 0;
+  color: #91a6ba;
+  font-size: 13px;
+}
+
+/* ===== SECTION HEADINGS ===== */
+.section {
+  margin-top: 30px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.section-heading a {
+  color: #61aef0;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+/* ===== MARKET CARDS ===== */
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.market-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 20px;
+  background: #0c2135;
+  border: 1px solid #203d56;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.market-card span {
+  display: block;
+  color: #a5b8ca;
+  font-size: 12px;
+}
+
+.market-card strong {
+  display: block;
+  margin: 9px 0 4px;
+  font-size: 19px;
+}
+
+.market-card small {
+  font-size: 12px;
+}
+
+.mini-chart {
+  color: #35c995;
+  font-size: 17px;
+  letter-spacing: -2px;
+  flex: 0 1 45%;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+}
+
+.market-card .mini-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.positive {
+  color: #39c894 !important;
+}
+
+/* ===== LOWER DASHBOARD ===== */
+.lower-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 22px;
+  background: #0c2135;
+  border: 1px solid #203d56;
+  border-radius: 12px;
+}
+
+.stock-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 105px 68px;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid #20384d;
+}
+
+.stock-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stock-row small {
+  color: #91a6ba;
+  font-size: 11px;
+}
+
+.stock-row strong {
+  font-size: 13px;
+}
+
+/* ===== QUICK ACTIONS ===== */
+.quick-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.quick-actions button {
+  padding: 13px 15px;
+  margin-bottom: 10px;
+  text-align: left;
+  background: #112d46;
+  color: #e8f0f5;
+  border: 1px solid #28506e;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.quick-actions button:hover {
+  background: #19466a;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1000px) {
+  .dashboard-dashboard-sidebar {
+    width: 190px;
+  }
+
+  .dashboard-content {
+    padding: 24px;
+  }
+
+  .summary-grid,
+  .market-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lower-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-navbar {
+    padding: 12px 15px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .profile span {
+    display: none;
+  }
+
+  .dashboard-body {
+    flex-direction: column;
+  }
+
+  .dashboard-dashboard-sidebar {
+    width: 100%;
+    padding: 10px;
+    border-right: none;
+    border-bottom: 1px solid #20364e;
+  }
+
+  .dashboard-dashboard-sidebar nav {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+  }
+
+  .dashboard-dashboard-sidebar nav a {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .dashboard-dashboard-sidebar-bottom {
+    display: none;
+  }
+
+  .dashboard-content {
+    padding: 20px 15px;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stock-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .stock-row>span:last-child {
+    grid-column: 3;
+  }
+}
+
+/* ===== EQUINEX SIDEBAR LAYOUT OVERRIDE ===== */
+
+.app-layout .dashboard-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.app-layout .dashboard-dashboard-sidebar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 240px;
+  min-width: 240px;
+  flex: 0 0 240px;
+  padding: 20px 14px;
+  overflow: hidden;
+  transition: width 0.25s ease, min-width 0.25s ease,
+    flex-basis 0.25s ease, padding 0.25s ease;
+}
+
+.app-layout .sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: 0 0 16px;
+  flex-shrink: 0;
+}
+
+.app-layout .sidebar-brand .logo,
+.app-layout .sidebar-brand img {
+  max-width: 100%;
+}
+
+.app-layout .sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0 0 16px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid rgba(65, 119, 157, 0.35);
+  border-radius: 10px;
+  background: #10283c;
+  color: #e8f5ff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.app-layout .sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-layout .sidebar-navigation a,
+.app-layout .dashboard-dashboard-sidebar-bottom a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.app-layout .sidebar-navigation .dashboard-sidebar-icon,
+.app-layout .dashboard-dashboard-sidebar-bottom .dashboard-sidebar-icon {
+  flex: 0 0 24px;
+  text-align: center;
+}
+
+.app-layout .sidebar-link-label {
+  white-space: nowrap;
+}
+
+/* Collapsed state: retain a narrow sidebar */
+.app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+  width: 76px;
+  min-width: 76px;
+  flex-basis: 76px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.app-layout.sidebar-collapsed .sidebar-brand {
+  width: 48px;
+  overflow: hidden;
+}
+
+.app-layout.sidebar-collapsed .sidebar-link-label,
+.app-layout.sidebar-collapsed .dashboard-dashboard-sidebar-bottom {
+  display: none;
+}
+
+.app-layout.sidebar-collapsed .sidebar-navigation a {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.app-layout .dashboard-content {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout .dashboard-dashboard-sidebar {
+    transition: none;
+  }
+}
+
+/* Keep the Equinex logo visible outside the collapsible sidebar */
+.app-layout .dashboard-navbar {
+  display: flex;
+  align-items: center;
+}
+
+.app-layout .navbar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  margin-right: 24px;
+  min-width: 0;
+}
+
+.app-layout .navbar-brand img {
+  display: block;
+  max-width: 150px;
+  height: auto;
+}
+
+.app-layout .navbar-brand svg {
+  max-width: 150px;
+  height: auto;
+}
+
+.app-layout .dashboard-navbar .search-box {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ===== EQUINEX THEME TOGGLE ===== */
+
+.app-layout .theme-toggle {
+  flex: 0 0 auto;
+  margin: 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #52718a;
+  border-radius: 10px;
+  background: #17354b;
+  color: #f0f7ff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.app-layout .theme-toggle:hover {
+  background: #28516c;
+}
+
+/* Light mode page backgrounds and text */
+.app-layout.theme-light,
+.app-layout.theme-light .dashboard-body,
+.app-layout.theme-light .dashboard-content {
+  background: #f3f6fb;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .dashboard-navbar,
+.app-layout.theme-light .dashboard-dashboard-sidebar {
+  background: #ffffff;
+  color: #1c2938;
+  border-color: #e0e7ef;
+}
+
+.app-layout.theme-light .dashboard-navbar {
+  border-bottom: 1px solid #e0e7ef;
+}
+
+.app-layout.theme-light .dashboard-dashboard-sidebar {
+  border-right: 1px solid #e0e7ef;
+}
+
+.app-layout.theme-light .dashboard-navbar .search-box,
+.app-layout.theme-light .dashboard-navbar input {
+  background: #f3f6fb;
+  color: #1c2938;
+  border-color: #dce4ee;
+}
+
+.app-layout.theme-light .dashboard-navbar input::placeholder {
+  color: #738195;
+}
+
+.app-layout.theme-light .profile,
+.app-layout.theme-light .sidebar-navigation a,
+.app-layout.theme-light .dashboard-dashboard-sidebar-bottom a {
+  color: #26364a;
+}
+
+.app-layout.theme-light .sidebar-navigation a:hover,
+.app-layout.theme-light .dashboard-dashboard-sidebar-bottom a:hover {
+  background: #edf3fa;
+}
+
+.app-layout.theme-light .sidebar-navigation a.active {
+  background: #e5efff;
+  color: #215ac7;
+}
+
+.app-layout.theme-light .summary-card,
+.app-layout.theme-light .market-card,
+.app-layout.theme-light .panel {
+  background: #ffffff;
+  color: #1c2938;
+  border-color: #e0e7ef;
+}
+
+.app-layout.theme-light .dashboard-content h1,
+.app-layout.theme-light .dashboard-content h2,
+.app-layout.theme-light .dashboard-content h3,
+.app-layout.theme-light .dashboard-content strong,
+.app-layout.theme-light .dashboard-content span,
+.app-layout.theme-light .dashboard-content p {
+  /* Preserve positive/negative indicator colours below. */
+  color: inherit;
+}
+
+.app-layout.theme-light .dashboard-content a {
+  color: #215ac7;
+}
+
+.app-layout.theme-light .theme-toggle {
+  background: #e8eef7;
+  color: #26364a;
+  border-color: #d3deeb;
+}
+
+.app-layout.theme-light .theme-toggle:hover {
+  background: #dce7f5;
+}
+
+@media (max-width: 600px) {
+  .app-layout .theme-toggle {
+    margin: 0 6px;
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+
+/* ===== EQUINEX GLOBAL LIGHT MODE ===== */
+
+.app-layout.theme-light {
+  background: #f3f6fb;
+  color: #1c2938;
+}
+
+/* All page content areas */
+.app-layout.theme-light .app-layout-content,
+.app-layout.theme-light .dashboard-content,
+.app-layout.theme-light .profile-content,
+.app-layout.theme-light .markets-content,
+.app-layout.theme-light .ai-analyzer-content {
+  background-color: #f3f6fb;
+  color: #1c2938;
+}
+
+/* Common cards and panels across pages */
+.app-layout.theme-light .summary-card,
+.app-layout.theme-light .market-card,
+.app-layout.theme-light .panel,
+.app-layout.theme-light .profile-card,
+.app-layout.theme-light .settings-card,
+.app-layout.theme-light .stock-card,
+.app-layout.theme-light .analyzer-card {
+  background-color: #ffffff;
+  color: #1c2938;
+  border-color: #e0e7ef;
+}
+
+/* Headings and normal text */
+.app-layout.theme-light h1,
+.app-layout.theme-light h2,
+.app-layout.theme-light h3,
+.app-layout.theme-light p,
+.app-layout.theme-light label {
+  color: #1c2938;
+}
+
+/* Inputs and dropdowns */
+.app-layout.theme-light input,
+.app-layout.theme-light select,
+.app-layout.theme-light textarea {
+  background-color: #ffffff;
+  color: #1c2938;
+  border-color: #cbd5e1;
+}
+
+/* Tables */
+.app-layout.theme-light table th,
+.app-layout.theme-light table td {
+  color: #1c2938;
+  border-color: #e0e7ef;
+}
+
+/* Sidebar and navbar */
+.app-layout.theme-light .dashboard-navbar,
+.app-layout.theme-light .dashboard-dashboard-sidebar {
+  background-color: #ffffff;
+  color: #1c2938;
+}
+
+/* Fix sidebar menu button in light mode */
+.app-layout.theme-light .dashboard-dashboard-sidebar .sidebar-toggle {
+  background: #ffffff !important;
+  color: #1e3a5f !important;
+  border: 1px solid #dbe4ef !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.app-layout.theme-light .dashboard-dashboard-sidebar .sidebar-toggle:hover {
+  background: #eaf2ff !important;
+  color: #1769d2 !important;
+  border-color: #bfd5f5 !important;
+}
+
+/* Dashboard Quick Actions — Light Mode */
+.app-layout.theme-light .quick-actions {
+  background: #ffffff;
+  border-color: #e0e7ef;
+}
+
+.app-layout.theme-light .quick-actions button {
+  background: #e8f1ff;
+  color: #174a83;
+  border: 1px solid #cfe0ff;
+  box-shadow: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.app-layout.theme-light .quick-actions button:hover {
+  background: #dbeafe;
+  color: #123b70;
+  border-color: #a9c9fa;
+}
+
+/* Light mode: keep stock rows light when hovered */
+.app-layout.theme-light .stock-row {
+  background: #ffffff;
+  color: #1e293b;
+  transition: background 0.2s ease;
+}
+
+.app-layout.theme-light .stock-row:hover {
+  background: #e5efff !important;
+  color: #1e293b !important;
+}
+
+/* Keep stock details readable on hover */
+.app-layout.theme-light .stock-row strong,
+.app-layout.theme-light .stock-row small,
+.app-layout.theme-light .stock-row span {
+  color: inherit;
+}
+
+.app-layout.theme-light .stock-row .positive {
+  color: #10b981;
+}
+
+.market-card {
+  cursor: pointer;
+}
+
+.market-card:focus-visible {
+  outline: 2px solid #2b8cff;
+  outline-offset: 3px;
+}
+
+/* Equinex notification button */
+.notification-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notification-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(150, 160, 180, 0.25);
+  border-radius: 12px;
+  background: rgba(150, 160, 180, 0.1);
+  color: inherit;
+  font-size: 19px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.notification-button:hover {
+  transform: translateY(-1px);
+  background: rgba(150, 160, 180, 0.2);
+}
+
+.notification-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 1000;
+  width: 310px;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  border: 1px solid rgba(150, 160, 180, 0.25);
+  border-radius: 16px;
+  background: #151b2b;
+  color: #f4f6fb;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+}
+
+.notification-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px;
+  border-bottom: 1px solid rgba(150, 160, 180, 0.2);
+}
+
+.notification-heading button {
+  border: none;
+  background: transparent;
+  color: #9cafff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.notification-item {
+  padding: 13px 15px;
+  border-bottom: 1px solid rgba(150, 160, 180, 0.12);
+}
+
+.notification-item.unread {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.notification-item strong {
+  font-size: 13px;
+}
+
+.notification-item p {
+  margin: 5px 0;
+  color: #c0c7d7;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notification-item small {
+  color: #8e98ad;
+  font-size: 11px;
+}
+
+.notifications-read-message {
+  padding: 12px 15px;
+  color: #c0c7d7;
+  font-size: 13px;
+}
+
+.app-layout.theme-light .notification-dropdown {
+  background: #ffffff;
+  color: #20283a;
+  border-color: #e1e6ef;
+}
+
+.app-layout.theme-light .notification-item p,
+.app-layout.theme-light .notifications-read-message {
+  color: #596579;
+}
+
+
+/* Keep the sidebar stationary */
+.app-layout .dashboard-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.app-layout .dashboard-dashboard-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: calc(100vh - 100px);
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+/* Let the main content scroll independently */
+.app-layout .app-layout-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(100vh - 100px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Keep the selected theme consistent while scrolling */
+.app-layout.theme-light,
+.app-layout.theme-light .dashboard-body,
+.app-layout.theme-light .dashboard-content,
+.app-layout.theme-light .app-layout-content {
+  background-color: #f3f6fb;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .dashboard-navbar,
+.app-layout.theme-light .dashboard-dashboard-sidebar {
+  background-color: #ffffff;
+  color: #1c2938;
+}
+
+.app-layout.theme-dark,
+.app-layout.theme-dark .dashboard-body,
+.app-layout.theme-dark .dashboard-content,
+.app-layout.theme-dark .app-layout-content {
+  background-color: #071421;
+  color: #f0f5fa;
+}
+
+/* Fix sidebar spacing and remove the Settings divider */
+.app-layout .dashboard-dashboard-sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-layout .sidebar-navigation {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.app-layout .dashboard-dashboard-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: none;
+}
+
+/* Remove divider lines created by pseudo-elements */
+.app-layout .dashboard-dashboard-sidebar-bottom::before,
+.app-layout .dashboard-dashboard-sidebar-bottom::after {
+  display: none;
+  content: none;
+}
+
+/* ===== EQUINEX NAVBAR ALIGNMENT ===== */
+
+.app-layout .dashboard-navbar {
+  position: relative;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 20px;
+}
+
+.app-layout .dashboard-navbar .navbar-brand {
+  flex: 0 0 auto;
+  margin-right: 0;
+}
+
+.app-layout .dashboard-navbar .search-box {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  min-width: 80px;
+}
+
+/* Keep both controls together at the right */
+.app-layout .dashboard-navbar .theme-toggle {
+  flex: 0 0 auto;
+  margin: 0 0 0 auto;
+}
+
+.app-layout .dashboard-navbar .notification-wrapper {
+  flex: 0 0 auto;
+  margin: 0 0 0 8px;
+}
+
+.app-layout .dashboard-navbar .profile {
+  flex: 0 0 auto;
+  margin-left: 8px;
+}
+
+/* ===== FIXED SIDEBAR, SCROLLABLE MAIN CONTENT ===== */
+
+.app-layout {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-layout .dashboard-navbar {
+  flex: 0 0 auto;
+}
+
+.app-layout .dashboard-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.app-layout .dashboard-dashboard-sidebar {
+  position: relative;
+  flex: 0 0 240px;
+  width: 240px;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+  flex-basis: 76px;
+  width: 76px;
+}
+
+.app-layout .app-layout-content {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* ===== EMERGENCY RESPONSIVE LAYOUT FIX ===== */
+
+.app-layout {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-layout .dashboard-navbar {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.app-layout .app-layout-content {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .app-layout {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .app-layout .dashboard-navbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .app-layout .navbar-brand {
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .app-layout .navbar-brand img,
+  .app-layout .navbar-brand svg {
+    max-width: 180px;
+  }
+
+  .app-layout .dashboard-navbar .search-box {
+    order: 5;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .app-layout .dashboard-navbar .theme-toggle {
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  .app-layout .dashboard-navbar .notification-wrapper {
+    margin: 0;
+  }
+
+  .app-layout .dashboard-body {
+    flex-direction: row;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-layout .dashboard-dashboard-sidebar,
+  .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+    width: 240px;
+    min-width: 240px;
+    flex: 0 0 240px;
+    height: 100%;
+    min-height: 0;
+    padding: 20px 14px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-right: 1px solid #e0e7ef;
+    border-bottom: none;
+  }
+
+  .app-layout .sidebar-navigation {
+    flex: 1 0 auto;
+  }
+
+  .app-layout .dashboard-dashboard-sidebar-bottom {
+    margin-top: auto;
+    border-top: none;
+  }
+
+  .app-layout .sidebar-navigation {
+    flex: 0 0 auto;
+  }
+
+  .app-layout .dashboard-dashboard-sidebar-bottom {
+    margin-top: 12px;
+  }
+
+  .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar-bottom {
+    display: flex;
+  }
+
+  .app-layout.sidebar-collapsed .sidebar-link-label {
+    display: inline;
+  }
+
+  .app-layout .app-layout-content {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 20px 15px;
+  }
+}
+/* ===== FINAL EQUINEX APP LAYOUT ===== */
+
+.app-layout {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-layout .dashboard-navbar {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1000;
+}
+
+.app-layout .dashboard-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    align-items: stretch;
+}
+
+.app-layout .dashboard-dashboard-sidebar {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 0 0 240px;
+    width: 240px;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding: 20px 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-top: none;
+}
+
+.app-layout .sidebar-navigation {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    gap: 6px;
+    min-width: 0;
+}
+
+.app-layout .dashboard-dashboard-sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: none;
+}
+
+.app-layout .app-layout-content {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+/* Collapsed sidebar */
+.app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+    flex-basis: 76px;
+    width: 76px;
+}
+
+.app-layout.sidebar-collapsed .sidebar-link-label {
+    display: none;
+}
+
+.app-layout.sidebar-collapsed .dashboard-dashboard-sidebar-bottom {
+    display: flex;
+}
+
+/* Narrow screens */
+@media (max-width: 700px) {
+    .app-layout {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .app-layout .dashboard-navbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 15px;
+    }
+
+    .app-layout .dashboard-body {
+        flex-direction: column;
+        overflow: visible;
+    }
+
+    .app-layout .dashboard-dashboard-sidebar,
+    .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        overflow: visible;
+        border-right: none;
+        border-bottom: 1px solid #e0e7ef;
+    }
+
+    .app-layout .sidebar-navigation {
+        flex: 0 0 auto;
+    }
+
+    .app-layout .dashboard-dashboard-sidebar-bottom {
+        margin-top: 12px;
+    }
+
+    .app-layout .app-layout-content {
+        height: auto;
+        overflow: visible;
+        padding: 20px 15px;
+    }
+}
+/* ===== SIDEBAR: FULL HEIGHT + SETTINGS PINNED TO BOTTOM-LEFT ===== */
+@media (min-width: 701px) {
+    /* Stretch the white sidebar from the navbar to the bottom of the screen */
+    .app-layout .dashboard-dashboard-sidebar,
+    .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+        position: relative;
+        top: auto;
+        align-self: stretch;
+        height: auto;
+        min-height: 0;
+    }
+
+    /* Menu takes the free space, so Settings is pushed to the bottom */
+    .app-layout .sidebar-navigation {
+        flex: 1 1 auto;
+    }
+
+    .app-layout .dashboard-dashboard-sidebar-bottom {
+        margin-top: auto;
+        padding-top: 12px;
+        padding-bottom: 4px;
+        align-self: stretch;
+    }
+
+    /* Keep the Settings icon centred when the sidebar is collapsed */
+    .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar-bottom a {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}

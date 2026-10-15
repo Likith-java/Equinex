@@ -1,0 +1,961 @@
+.ai-page {
+  min-height: 100vh;
+  background: #071522;
+  color: white;
+  padding: 30px 40px 60px;
+}
+
+/* Top Bar */
+
+.ai-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 45px;
+}
+
+.ai-back-button {
+  background: transparent;
+  border: 1px solid #23445f;
+  color: #8fa9c2;
+  padding: 10px 18px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.ai-back-button:hover {
+  background: #0d2133;
+  color: white;
+}
+
+.ai-logo {
+  text-align: right;
+}
+
+.ai-logo span {
+  display: block;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.ai-logo small {
+  color: #8fa9c2;
+}
+
+/* Heading */
+
+.ai-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.ai-heading h1 {
+  margin: 0 0 8px;
+  font-size: 34px;
+}
+
+.ai-heading p {
+  margin: 0;
+  color: #8fa9c2;
+}
+
+.ai-heading-badge {
+  padding: 10px 16px;
+  border: 1px solid #2b8cff;
+  border-radius: 20px;
+  color: #2b8cff;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Search */
+
+.analyzer-search-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  padding: 28px;
+  margin-bottom: 30px;
+}
+
+.analyzer-search-card h2 {
+  margin: 0 0 8px;
+}
+
+.analyzer-search-card p {
+  color: #8fa9c2;
+  margin-top: 0;
+}
+
+.analyzer-search {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.analyzer-search input {
+  flex: 1;
+  padding: 14px;
+  background: #071522;
+  border: 1px solid #23445f;
+  border-radius: 8px;
+  color: white;
+  font-size: 15px;
+  outline: none;
+}
+
+.analyzer-search input:focus {
+  border-color: #2b8cff;
+}
+
+.analyzer-search button {
+  padding: 14px 25px;
+  background: #2b8cff;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.analyzer-search button:hover {
+  opacity: 0.9;
+}
+
+/* Popular Stocks */
+
+.popular-stocks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.popular-stocks span {
+  color: #8fa9c2;
+}
+
+.popular-stocks button {
+  background: transparent;
+  border: 1px solid #23445f;
+  color: #8fa9c2;
+  padding: 7px 13px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.popular-stocks button:hover {
+  color: white;
+  border-color: #2b8cff;
+}
+
+/* Stock Header */
+
+.analyzed-stock-header {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  padding: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.analyzed-stock-header h2 {
+  margin: 0 0 7px;
+  font-size: 28px;
+}
+
+.analyzed-stock-header p {
+  margin: 0;
+  color: #8fa9c2;
+}
+
+.analyzed-price {
+  text-align: right;
+}
+
+.analyzed-price span {
+  display: block;
+  color: #8fa9c2;
+  margin-bottom: 6px;
+}
+
+.analyzed-price strong {
+  font-size: 25px;
+}
+
+/* Result Cards */
+
+.ai-result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.ai-result-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.ai-result-card span {
+  display: block;
+  color: #8fa9c2;
+  margin-bottom: 12px;
+}
+
+.ai-result-card strong {
+  display: block;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.ai-result-card p {
+  color: #667f96;
+  margin: 0;
+  font-size: 13px;
+}
+
+.buy-value {
+  color: #00d897;
+}
+
+.sell-value {
+  color: #ff5c70;
+}
+
+.hold-value {
+  color: #ffc857;
+}
+
+.low-risk {
+  color: #00d897;
+}
+
+.medium-risk {
+  color: #ffc857;
+}
+
+.high-risk {
+  color: #ff5c70;
+}
+
+/* AI Insight */
+
+.ai-insight-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  padding: 25px;
+  margin-bottom: 22px;
+}
+
+.insight-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.insight-title>span {
+  font-size: 28px;
+}
+
+.insight-title h3 {
+  margin: 0 0 4px;
+}
+
+.insight-title p {
+  margin: 0;
+  color: #8fa9c2;
+  font-size: 13px;
+}
+
+.insight-text {
+  margin: 22px 0 0;
+  line-height: 1.7;
+  color: #c5d3df;
+}
+
+/* Chart */
+
+.ai-chart-card {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  padding: 25px;
+  margin-bottom: 22px;
+}
+
+.ai-chart-card h2 {
+  margin: 0 0 6px;
+}
+
+.ai-chart-card p {
+  margin: 0;
+  color: #8fa9c2;
+}
+
+.fake-chart {
+  height: 250px;
+  margin-top: 25px;
+  border-left: 1px solid #23445f;
+  border-bottom: 1px solid #23445f;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px;
+}
+
+.chart-line {
+  color: #2b8cff;
+  font-size: 34px;
+  letter-spacing: 5px;
+  overflow: hidden;
+}
+
+.chart-labels {
+  display: flex;
+  justify-content: space-between;
+  color: #667f96;
+  font-size: 12px;
+  margin-top: 25px;
+}
+
+/* Disclaimer */
+
+.ai-disclaimer {
+  background: rgba(255, 200, 87, 0.08);
+  border: 1px solid rgba(255, 200, 87, 0.3);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.ai-disclaimer strong {
+  color: #ffc857;
+}
+
+.ai-disclaimer p {
+  color: #8fa9c2;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+/* Empty State */
+
+.ai-empty-state {
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+  padding: 70px 30px;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 50px;
+  margin-bottom: 15px;
+}
+
+.ai-empty-state h2 {
+  margin-bottom: 10px;
+}
+
+.ai-empty-state p {
+  color: #8fa9c2;
+  max-width: 500px;
+  margin: auto;
+  line-height: 1.6;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+  .ai-result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-heading {
+    align-items: flex-start;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .ai-page {
+    padding: 20px;
+  }
+
+  .ai-heading {
+    flex-direction: column;
+  }
+
+  .ai-heading h1 {
+    font-size: 28px;
+  }
+
+  .ai-heading-badge {
+    align-self: flex-start;
+  }
+
+  .analyzer-search {
+    flex-direction: column;
+  }
+
+  .analyzer-search button {
+    width: 100%;
+  }
+
+  .analyzed-stock-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .analyzed-price {
+    text-align: left;
+  }
+}
+
+@media (max-width: 500px) {
+  .ai-topbar {
+    margin-bottom: 30px;
+  }
+
+  .ai-logo {
+    display: none;
+  }
+
+  .analyzer-search-card,
+  .ai-result-card,
+  .ai-insight-card,
+  .ai-chart-card {
+    padding: 18px;
+  }
+
+  .chart-line {
+    font-size: 20px;
+  }
+}
+
+/* =========================================
+   EQUINEX — AI ANALYZER LIGHT MODE
+   ========================================= */
+
+.app-layout.theme-light .ai-page {
+  background: #f4f7fb;
+  color: #172b4d;
+}
+
+/* Main heading */
+
+.app-layout.theme-light .ai-heading p {
+  color: #64748b;
+}
+
+.app-layout.theme-light .ai-heading-badge {
+  color: #1769d2;
+  border-color: #1769d2;
+}
+
+/* Search card */
+
+.app-layout.theme-light .analyzer-search-card,
+.app-layout.theme-light .analyzed-stock-header,
+.app-layout.theme-light .ai-result-card,
+.app-layout.theme-light .ai-insight-card,
+.app-layout.theme-light .ai-chart-card,
+.app-layout.theme-light .ai-empty-state {
+  background: #ffffff;
+  border-color: #dce5ef;
+  color: #172b4d;
+  box-shadow: 0 4px 16px rgba(30, 55, 90, 0.05);
+}
+
+/* Descriptions and secondary text */
+
+.app-layout.theme-light .analyzer-search-card p,
+.app-layout.theme-light .analyzed-stock-header p,
+.app-layout.theme-light .analyzed-price span,
+.app-layout.theme-light .ai-result-card span,
+.app-layout.theme-light .ai-result-card p,
+.app-layout.theme-light .insight-title p,
+.app-layout.theme-light .ai-chart-card>div>p,
+.app-layout.theme-light .ai-empty-state p {
+  color: #64748b;
+}
+
+/* Search input */
+
+.app-layout.theme-light .analyzer-search input {
+  background: #f8fafc;
+  color: #172b4d;
+  border-color: #cbd5e1;
+}
+
+.app-layout.theme-light .analyzer-search input::placeholder {
+  color: #94a3b8;
+}
+
+.app-layout.theme-light .analyzer-search input:focus {
+  border-color: #2b8cff;
+  box-shadow: 0 0 0 3px rgba(43, 140, 255, 0.12);
+}
+
+/* Popular stock buttons */
+
+.app-layout.theme-light .popular-stocks span {
+  color: #64748b;
+}
+
+.app-layout.theme-light .popular-stocks button {
+  color: #475569;
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+.app-layout.theme-light .popular-stocks button:hover {
+  color: #1769d2;
+  border-color: #2b8cff;
+  background: #eff6ff;
+}
+
+/* Current price */
+
+.app-layout.theme-light .analyzed-price strong {
+  color: #172b4d;
+}
+
+/* AI insight */
+
+.app-layout.theme-light .insight-text {
+  color: #334155;
+}
+
+/* Trend chart */
+
+.app-layout.theme-light .fake-chart {
+  border-left-color: #cbd5e1;
+  border-bottom-color: #cbd5e1;
+}
+
+.app-layout.theme-light .chart-labels {
+  color: #64748b;
+}
+
+/* Disclaimer */
+
+.app-layout.theme-light .ai-disclaimer {
+  background: #fff9e9;
+  border-color: #f1d58b;
+}
+
+.app-layout.theme-light .ai-disclaimer strong {
+  color: #9a6700;
+}
+
+.app-layout.theme-light .ai-disclaimer p {
+  color: #66552e;
+}
+
+/* Keep result indicators readable in both themes */
+
+.app-layout.theme-light .buy-value,
+.app-layout.theme-light .low-risk {
+  color: #00875a;
+}
+
+.app-layout.theme-light .sell-value,
+.app-layout.theme-light .high-risk {
+  color: #d92d45;
+}
+
+.app-layout.theme-light .hold-value,
+.app-layout.theme-light .medium-risk {
+  color: #946200;
+}
+
+/* Small screens */
+
+@media (max-width: 700px) {
+  .app-layout.theme-light .ai-page {
+    padding: 20px;
+  }
+}
+
+/* =========================================
+   STOCK CHANGE INTELLIGENCE
+   ========================================= */
+
+.change-intelligence {
+  background: linear-gradient(145deg, #10283d, #0b1c2c);
+  border: 1px solid #245071;
+  border-radius: 16px;
+  padding: 26px;
+  margin-bottom: 22px;
+  animation: changeCardEnter 0.4s ease both;
+}
+
+.change-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.change-eyebrow {
+  display: block;
+  color: #54b7ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+
+.change-heading h2 {
+  margin: 0 0 8px;
+  font-size: 23px;
+}
+
+.change-heading p {
+  margin: 0;
+  color: #9ab0c5;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.change-badge {
+  flex-shrink: 0;
+  padding: 10px 13px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.change-positive {
+  background: rgba(0, 216, 151, 0.12);
+  color: #00d897;
+}
+
+.change-negative {
+  background: rgba(255, 92, 112, 0.12);
+  color: #ff5c70;
+}
+
+.change-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 28px;
+}
+
+.change-metric {
+  min-width: 0;
+  padding: 17px;
+  background: rgba(4, 16, 28, 0.5);
+  border: 1px solid #24445c;
+  border-radius: 11px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.change-metric:hover {
+  transform: translateY(-3px);
+  border-color: #2b8cff;
+}
+
+.change-metric span,
+.change-metric small {
+  display: block;
+  color: #9ab0c5;
+  font-size: 12px;
+}
+
+.change-metric strong {
+  display: block;
+  margin: 12px 0 8px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.change-metric small {
+  line-height: 1.5;
+}
+
+.change-positive-text {
+  color: #00d897;
+}
+
+.change-negative-text {
+  color: #ff5c70;
+}
+
+.change-timeline {
+  border-top: 1px solid #24445c;
+  padding-top: 23px;
+}
+
+.change-timeline>h3 {
+  margin: 0 0 22px;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: 15px;
+  padding-bottom: 24px;
+}
+
+.timeline-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: #24445c;
+}
+
+.timeline-dot {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #2b8cff;
+  box-shadow: 0 0 12px rgba(43, 140, 255, 0.35);
+  z-index: 1;
+}
+
+.timeline-content small {
+  color: #54b7ff;
+  font-size: 12px;
+}
+
+.timeline-content h4 {
+  margin: 7px 0;
+  font-size: 15px;
+}
+
+.timeline-content p {
+  margin: 0;
+  color: #9ab0c5;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.change-footnote {
+  margin: 5px 0 0;
+  color: #9ab0c5;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@keyframes changeCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Light theme */
+
+.app-layout.theme-light .change-intelligence {
+  background: linear-gradient(145deg, #ffffff, #f3f8ff);
+  border-color: #d6e4f3;
+  box-shadow: 0 4px 18px rgba(30, 55, 90, 0.06);
+  color: #172b4d;
+}
+
+.app-layout.theme-light .change-eyebrow,
+.app-layout.theme-light .timeline-content small {
+  color: #1769d2;
+}
+
+.app-layout.theme-light .change-heading p,
+.app-layout.theme-light .change-metric span,
+.app-layout.theme-light .change-metric small,
+.app-layout.theme-light .timeline-content p,
+.app-layout.theme-light .change-footnote {
+  color: #64748b;
+}
+
+.app-layout.theme-light .change-metric {
+  background: #f8fafc;
+  border-color: #dce5ef;
+}
+
+.app-layout.theme-light .change-timeline {
+  border-top-color: #dce5ef;
+}
+
+.app-layout.theme-light .timeline-item:not(:last-child)::before {
+  background: #cbd5e1;
+}
+
+.app-layout.theme-light .change-positive {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.app-layout.theme-light .change-negative {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.app-layout.theme-light .change-positive-text {
+  color: #15803d;
+}
+
+.app-layout.theme-light .change-negative-text {
+  color: #b91c1c;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1000px) {
+  .change-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .change-intelligence {
+    padding: 18px;
+  }
+
+  .change-heading {
+    flex-direction: column;
+  }
+
+  .change-heading h2 {
+    font-size: 20px;
+  }
+
+  .change-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .change-metric strong {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-intelligence {
+    animation: none;
+  }
+
+  .change-metric {
+    transition: none;
+  }
+}
+
+/* News & Event Explanation */
+.news-explanation-card {
+  margin-top: 24px;
+  margin-bottom: 24px;
+  padding: 24px;
+  border: 1px solid #245071;
+  border-radius: 14px;
+  background: #0d2133;
+  color: #ffffff;
+}
+
+.news-explanation-card h2 {
+  margin-top: 0;
+  font-size: 21px;
+}
+
+.news-explanation-card>p {
+  color: #9ab0c5;
+  line-height: 1.6;
+}
+
+.news-explanation-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.news-explanation-card label {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.news-explanation-card input,
+.news-explanation-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #23445f;
+  border-radius: 8px;
+  background: #071522;
+  color: #ffffff;
+  font: inherit;
+}
+
+.news-explanation-card input:focus,
+.news-explanation-card textarea:focus {
+  outline: none;
+  border-color: #2b8cff;
+}
+
+.news-explanation-card button {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #2b8cff;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.news-explanation-card button:hover {
+  opacity: 0.9;
+}
+
+.news-explanation-card .news-explanation-note {
+  margin-bottom: 0;
+  font-size: 12px;
+  color: #9ab0c5;
+  line-height: 1.6;
+}
+
+/* Light mode */
+.app-layout.theme-light .news-explanation-card {
+  background: #ffffff;
+  border-color: #dce5ef;
+  color: #172b4d;
+  box-shadow: 0 4px 16px rgba(30, 55, 90, 0.05);
+}
+
+.app-layout.theme-light .news-explanation-card>p {
+  color: #64748b;
+}
+
+.app-layout.theme-light .news-explanation-card input,
+.app-layout.theme-light .news-explanation-card textarea {
+  background: #f8fafc;
+  color: #172b4d;
+  border-color: #cbd5e1;
+}
+
+.app-layout.theme-light .news-explanation-card .news-explanation-note {
+  color: #64748b;
+}

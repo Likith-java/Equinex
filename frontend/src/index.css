@@ -1,0 +1,99 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+html {
+  background: #071522;
+}
+
+body {
+  background: #071522;
+  color: white;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Global page animation */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(43, 140, 255, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 25px rgba(43, 140, 255, 0.18);
+  }
+}
+
+/* Apply a subtle entrance animation to major sections */
+
+.markets-page,
+.stock-details,
+.dashboard,
+.login-page,
+.signup-page {
+  animation: fadeUp 0.5s ease;
+}
+
+/* Smooth transitions */
+
+button,
+a,
+input,
+.stock-row,
+.stat-card,
+.ai-card,
+.chart-card,
+.index-card {
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
