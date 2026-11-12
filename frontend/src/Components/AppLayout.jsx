@@ -10,11 +10,17 @@ import {
     HistoryIcon,
     IntelligenceIcon,
     SettingsIcon,
+    SunIcon,
+    MoonIcon,
+    BellIcon,
+    UserIcon,
+    LogoutIcon,
 } from "./SidebarIcons";
 import {
     AUTH_EVENT,
     getCurrentUser,
     getFirstName,
+    logout,
     readUserJSON,
     writeUserJSON,
 } from "../utils/auth";
@@ -23,8 +29,10 @@ import "./AppLayout.css";
 import "./PageLayout.css";
 
 const NOTIFICATIONS_KEY = "equinex-notifications";
+const CALENDAR_NOTES_KEY = "equinex-calendar-notes";
+const REMINDERS_SENT_KEY = "equinex-reminders-sent";
 
-// Starter notifications (also used by "Restore sample notifications" in Settings).
+// Starter notification created for every new account.
 const getDefaultNotifications = () => [
     {
         id: 1,
@@ -34,15 +42,6 @@ const getDefaultNotifications = () => [
         read: false,
         destination: "/dashboard",
         detail: "Welcome to Equinex! Explore your dashboard for an overview of the stock market and your analysis tools.",
-    },
-    {
-        id: 2,
-        title: "AI Analyzer",
-        message: "AI Analyzer is ready to explore.",
-        time: "Today",
-        read: false,
-        destination: "/ai-analyzer",
-        detail: "Open AI Analyzer to explore the available stock trend, confidence, and risk analysis features. Results may be demo data.",
     },
 ];
 
@@ -85,6 +84,55 @@ function AppShell() {
         writeUserJSON(NOTIFICATIONS_KEY, notifications);
     }, [notifications]);
 
+    // Calendar notes that have a time become a notification when that time arrives.
+    // (Reminders are checked while Equinex is open in the browser.)
+    useEffect(() => {
+        const checkReminders = () => {
+            const notes = readUserJSON(CALENDAR_NOTES_KEY, []);
+            if (!Array.isArray(notes)) return;
+            const sentRaw = readUserJSON(REMINDERS_SENT_KEY, []);
+            const sent = Array.isArray(sentRaw) ? sentRaw : [];
+            const now = Date.now();
+            const newlySent = [];
+            const fresh = [];
+
+            notes.forEach((note) => {
+                if (!note.date || !note.time) return;
+                const stamp = `${note.id}|${note.date}|${note.time}`;
+                if (sent.includes(stamp)) return;
+
+                const due = new Date(`${note.date}T${note.time}`).getTime();
+                if (Number.isNaN(due) || due > now) return;
+
+                newlySent.push(stamp);
+                // Skip reminders that were already in the past when the note was made, or very old.
+                const created = new Date(note.createdAt || 0).getTime();
+                if (due < created || now - due > 24 * 60 * 60 * 1000) return;
+
+                fresh.push({
+                    id: `reminder-${stamp}`,
+                    title: `Reminder: ${note.title}`,
+                    message: note.details || "Your calendar reminder is due now.",
+                    time: "Just now",
+                    read: false,
+                    destination: "/market-calendar/full",
+                    detail: note.details || note.title,
+                });
+            });
+
+            if (newlySent.length) {
+                writeUserJSON(REMINDERS_SENT_KEY, [...sent, ...newlySent].slice(-300));
+            }
+            if (fresh.length) {
+                setNotifications((current) => [...fresh, ...current]);
+            }
+        };
+
+        checkReminders();
+        const timer = window.setInterval(checkReminders, 15000);
+        return () => window.clearInterval(timer);
+    }, []);
+
     // Lock the browser window itself (the app scrolls inside the content area).
     // This is what stops the coloured strip showing above/below when scrolling.
     useEffect(() => {
@@ -96,6 +144,30 @@ function AppShell() {
     }, []);
 
     const notificationRef = useRef(null);
+
+    // Avatar menu (view profile / log out).
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuRef = useRef(null);
+
+    useEffect(() => {
+        if (!menuOpen) return undefined;
+        const onClick = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
+        };
+        const onKey = (event) => event.key === "Escape" && setMenuOpen(false);
+        document.addEventListener("mousedown", onClick);
+        document.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("mousedown", onClick);
+            document.removeEventListener("keydown", onKey);
+        };
+    }, [menuOpen]);
+
+    const handleLogout = () => {
+        setMenuOpen(false);
+        logout();
+        navigate("/login", { replace: true });
+    };
 
     const unreadCount = notifications.filter(
         (notification) => !notification.read
@@ -238,7 +310,7 @@ function AppShell() {
                             : "Switch to light mode"
                     }
                 >
-                    {lightMode ? "🌙 Dark Mode" : "☀️ Light Mode"}
+                    {lightMode ? <MoonIcon /> : <SunIcon />}
                 </button>
 
                 {/* Notifications */}
@@ -253,7 +325,7 @@ function AppShell() {
                         aria-label={`Notifications, ${unreadCount} unread`}
                         aria-expanded={notificationsOpen}
                     >
-                        <span aria-hidden="true">🔔</span>
+                        <span aria-hidden="true"><BellIcon /></span>
 
                         {notificationsEnabled && unreadCount > 0 && (
                             <span className="notification-badge">
@@ -302,18 +374,55 @@ function AppShell() {
                     )}
                 </div>
 
-                {/* Profile */}
-                <Link to="/profile" className="profile">
-                    <div className="profile-avatar">
-                        {profileName.trim().charAt(0).toUpperCase() || "?"}
-                    </div>
-                    <span className="profile-name">{profileName}</span>
-                </Link>
+                {/* Profile: avatar circle only, opens a small menu */}
+                <div className="profile-menu" ref={menuRef}>
+                    <button
+                        type="button"
+                        className={`profile-menu-trigger ${menuOpen ? "open" : ""}`}
+                        onClick={() => setMenuOpen((open) => !open)}
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        aria-label="Account menu"
+                    >
+                        <span className="profile-avatar">
+                            {profileName.trim().charAt(0).toUpperCase() || "?"}
+                        </span>
+                    </button>
+
+                    {menuOpen && (
+                        <div className="profile-menu-panel" role="menu">
+                            <button
+                                type="button"
+                                role="menuitem"
+                                className="profile-menu-item"
+                                onClick={() => {
+                                    setMenuOpen(false);
+                                    navigate("/profile");
+                                }}
+                            >
+                                <span className="profile-menu-icon"><UserIcon /></span>
+                                <span>View my profile</span>
+                            </button>
+
+                            <div className="profile-menu-divider" />
+
+                            <button
+                                type="button"
+                                role="menuitem"
+                                className="profile-menu-item danger"
+                                onClick={handleLogout}
+                            >
+                                <span className="profile-menu-icon"><LogoutIcon /></span>
+                                <span>Log out</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
             </header>
 
             <div className="dashboard-body">
                 <aside className="dashboard-dashboard-sidebar">
-                    {/* Collapse button - right side of the sidebar */}
+                    {/* Collapse button - left side of the sidebar */}
                     <button
                         type="button"
                         className="sidebar-toggle"

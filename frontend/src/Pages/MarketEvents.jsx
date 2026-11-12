@@ -15,8 +15,8 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 function MarketEvents() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState("All");
-  const [search, setSearch] = useState("");
   const [openNews, setOpenNews] = useState(null);
+  const [search, setSearch] = useState("");
 
   const { data: news } = useAsyncData(getNews, []);
   const { data: events } = useAsyncData(getCalendarEvents, []);
@@ -149,6 +149,7 @@ function MarketEvents() {
           </div>
         </aside>
       </div>
+
 
       {openNews && <NewsModal item={openNews} onClose={() => setOpenNews(null)} />}
     </div>

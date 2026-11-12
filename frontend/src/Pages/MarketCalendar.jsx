@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./MarketCalendar.css";
 import useAsyncData from "../hooks/useAsyncData";
@@ -216,9 +216,7 @@ function MarketCalendar() {
                                             }}
                                             title={item.kind === "market" ? `${item.symbol} · ${item.type}` : item.title}
                                         >
-                                            {item.kind === "market"
-                                                ? `${item.symbol} · ${item.type}`
-                                                : `${item.time ? `${item.time} ` : ""}${item.title}`}
+                                            {item.kind === "market" ? `${item.symbol} · ${item.type}` : item.title}
                                         </button>
                                     ))}
                                     {hidden > 0 && (
@@ -260,10 +258,7 @@ function MarketCalendar() {
                     items={eventsOn(dayModal)}
                     onClose={() => setDayModal(null)}
                     onOpenEvent={(item) => setEventModal(item)}
-                    onSave={(note) => {
-                        saveNote(note);
-                        setDayModal(null); // close like Google Calendar; the note now shows on the day
-                    }}
+                    onSave={saveNote} // panel stays open so you can add more notes to the same day
                 />
             )}
 
@@ -294,6 +289,8 @@ function DayPanel({ date, items, onClose, onOpenEvent, onSave }) {
     const [title, setTitle] = useState("");
     const [time, setTime] = useState("");
     const [details, setDetails] = useState("");
+    const [addedCount, setAddedCount] = useState(0);
+    const titleRef = useRef(null);
 
     const marketItems = items.filter((item) => item.kind === "market");
     const noteItems = items.filter((item) => item.kind === "note");
@@ -312,6 +309,8 @@ function DayPanel({ date, items, onClose, onOpenEvent, onSave }) {
         setTitle("");
         setTime("");
         setDetails("");
+        setAddedCount((count) => count + 1);
+        titleRef.current?.focus();
     };
 
     return (
@@ -359,7 +358,7 @@ function DayPanel({ date, items, onClose, onOpenEvent, onSave }) {
                                     <button type="button" onClick={() => onOpenEvent(item)}>
                                         <i className="gcal-dot note" />
                                         <span>
-                                            <strong>{item.time ? `${item.time} · ` : ""}{item.title}</strong>
+                                            <strong>{item.title}</strong>
                                             {item.details && <small>{item.details}</small>}
                                         </span>
                                     </button>
@@ -379,13 +378,15 @@ function DayPanel({ date, items, onClose, onOpenEvent, onSave }) {
                         maxLength={120}
                         required
                         autoFocus
+                        ref={titleRef}
                     />
                     <div className="gcal-form-row">
                         <input
                             type="time"
                             value={time}
                             onChange={(event) => setTime(event.target.value)}
-                            aria-label="Time (optional)"
+                            aria-label="Remind me at (optional)"
+                            title="Remind me at (optional)"
                         />
                         <input
                             type="text"
@@ -395,7 +396,15 @@ function DayPanel({ date, items, onClose, onOpenEvent, onSave }) {
                             maxLength={300}
                         />
                     </div>
+                    <small className="gcal-remind-note">
+                        Optional: pick a time to get a reminder in your notifications.
+                    </small>
                     <button type="submit" className="gcal-save">Add note</button>
+                    {addedCount > 0 && (
+                        <p className="gcal-added" role="status">
+                            ✓ Added. You can add another note for this day.
+                        </p>
+                    )}
                 </form>
             </section>
         </div>
@@ -452,7 +461,8 @@ function EventDetails({ item, onClose, onSave, onDelete, onViewStock }) {
                                 type="time"
                                 value={time}
                                 onChange={(event) => setTime(event.target.value)}
-                                aria-label="Time"
+                                aria-label="Remind me at"
+                                title="Remind me at"
                             />
                             <input
                                 type="text"
@@ -462,6 +472,9 @@ function EventDetails({ item, onClose, onSave, onDelete, onViewStock }) {
                                 maxLength={300}
                             />
                         </div>
+                        <small className="gcal-remind-note">
+                            A time set here sends you a reminder in your notifications.
+                        </small>
                         <div className="gcal-form-actions">
                             <button type="button" className="gcal-delete" onClick={() => onDelete(item.id)}>
                                 Delete

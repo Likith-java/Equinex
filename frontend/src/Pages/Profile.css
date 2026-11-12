@@ -634,3 +634,58 @@
 .app-layout.theme-light .profile-footer span:first-child {
   color: #334155;
 }
+
+/* ===== PERMANENT (READ-ONLY) FIELDS: email & phone ===== */
+.profile-field-label {
+  color: #a8bbce;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-locked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 43px;
+  padding: 11px 12px;
+  color: #9fb2c6;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: not-allowed;
+  pointer-events: none;
+  user-select: none;
+}
+
+.profile-locked-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-locked svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.profile-field-note {
+  color: #6f869c;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.app-layout.theme-light .profile-field-label {
+  color: #475569;
+}
+
+.app-layout.theme-light .profile-locked {
+  color: #64748b;
+  background: #eef2f7;
+  border-color: #c5d0de;
+}
+
+.app-layout.theme-light .profile-field-note {
+  color: #64748b;
+}

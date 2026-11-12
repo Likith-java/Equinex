@@ -281,3 +281,292 @@
   margin: 0;
   color: var(--eq-muted);
 }
+
+
+.app-layout .sci-page .sci-reasons-panel {
+  border-color: var(--eq-border);
+}
+
+.app-layout .sci-page .sci-reasons-panel > p {
+  max-width: 900px;
+}
+
+.app-layout .sci-page .sci-reasons-panel .sci-news-meta a {
+  color: var(--eq-accent);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.app-layout .sci-page .sci-reasons-panel .sci-news-meta a:hover {
+  text-decoration: underline;
+}
+
+/* ===== WHY DID IT MOVE (one combined section) ===== */
+.app-layout .sci-page .sci-why-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.app-layout .sci-page .sci-why-head h2 {
+  margin: 0 0 6px;
+}
+
+.app-layout .sci-page .sci-why-head p {
+  margin: 0;
+  max-width: 640px;
+  color: var(--eq-muted);
+  line-height: 1.6;
+}
+
+.app-layout .sci-page .sci-why-reason {
+  margin: 10px 0 4px;
+  max-width: 760px;
+  color: var(--eq-text);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.app-layout .sci-page .sci-move-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 999px;
+  background: var(--eq-card-soft);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app-layout .sci-page .sci-move-pill.is-pos {
+  border-color: color-mix(in srgb, var(--eq-pos) 40%, transparent);
+  background: color-mix(in srgb, var(--eq-pos) 12%, transparent);
+  color: var(--eq-pos);
+}
+
+.app-layout .sci-page .sci-move-pill.is-neg {
+  border-color: color-mix(in srgb, var(--eq-neg) 40%, transparent);
+  background: color-mix(in srgb, var(--eq-neg) 12%, transparent);
+  color: var(--eq-neg);
+}
+
+/* Market-data signal cards */
+.app-layout .sci-page .sci-signals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.app-layout .sci-page .sci-signal {
+  padding: 16px;
+  border: 1px solid var(--eq-border);
+  border-top: 3px solid var(--eq-border);
+  border-radius: 12px;
+  background: var(--eq-card-soft);
+}
+
+.app-layout .sci-page .sci-signal.is-pos { border-top-color: var(--eq-pos); }
+.app-layout .sci-page .sci-signal.is-neg { border-top-color: var(--eq-neg); }
+.app-layout .sci-page .sci-signal.is-accent { border-top-color: var(--eq-accent); }
+
+.app-layout .sci-page .sci-signal span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--eq-muted);
+  font-size: 13px;
+}
+
+.app-layout .sci-page .sci-signal strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 24px;
+}
+
+.app-layout .sci-page .sci-signal.is-pos strong { color: var(--eq-pos); }
+.app-layout .sci-page .sci-signal.is-neg strong { color: var(--eq-neg); }
+
+.app-layout .sci-page .sci-signal p {
+  margin: 0;
+  color: var(--eq-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* News + events list */
+.app-layout .sci-page .sci-factor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-layout .sci-page .sci-factor {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--eq-border);
+  border-radius: 12px;
+  background: var(--eq-card-soft);
+}
+
+.app-layout .sci-page .sci-factor-tag {
+  flex: 0 0 auto;
+  width: 64px;
+  padding: 4px 0;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.app-layout .sci-page .sci-factor-tag.is-news {
+  background: var(--eq-accent-soft);
+  color: var(--eq-accent);
+}
+
+.app-layout .sci-page .sci-factor-tag.is-event {
+  border: 1px solid var(--eq-border);
+  color: var(--eq-muted);
+}
+
+.app-layout .sci-page .sci-factor-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.app-layout .sci-page .sci-factor-body h4 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.app-layout .sci-page .sci-factor-body p {
+  margin: 0 0 10px;
+  color: var(--eq-muted);
+  line-height: 1.6;
+}
+
+.app-layout .sci-page .sci-factor-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.app-layout .sci-page .sci-factor-meta .news-read,
+.app-layout .sci-page .sci-factor-meta a {
+  margin-left: auto;
+  color: var(--eq-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-layout .sci-page .sci-factor-meta a:hover {
+  text-decoration: underline;
+}
+
+.app-layout .sci-page .sci-verified {
+  color: var(--eq-pos);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-layout .sci-page .sci-why-note {
+  margin: 20px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--eq-border);
+  color: var(--eq-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+  .app-layout .sci-page .sci-why-head {
+    flex-direction: column;
+  }
+
+  .app-layout .sci-page .sci-factor {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+/* Light mode: plain, neutral borders on the "why did it move" cards */
+.app-layout.theme-light .sci-page .sci-signal.is-pos,
+.app-layout.theme-light .sci-page .sci-signal.is-neg,
+.app-layout.theme-light .sci-page .sci-signal.is-accent,
+.app-layout.theme-light .sci-page .sci-signal.is-neutral {
+  border-top: 1px solid var(--eq-border);
+}
+
+
+/* Stock Change Intelligence autocomplete */
+.app-layout .sci-page .sci-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-layout .sci-page .sci-input-wrap input {
+  width: 100%;
+}
+
+.app-layout .sci-page .sci-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--eq-card);
+  border: 1px solid var(--eq-border);
+  border-radius: 10px;
+  box-shadow: var(--eq-shadow);
+}
+
+.app-layout .sci-page .sci-suggestions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.app-layout .sci-page .sci-suggestions li strong {
+  color: var(--eq-text);
+  font-size: 13px;
+}
+
+.app-layout .sci-page .sci-suggestions li span {
+  overflow: hidden;
+  color: var(--eq-muted);
+  font-size: 12px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-layout .sci-page .sci-suggestions li:hover,
+.app-layout .sci-page .sci-suggestions li.is-active {
+  background: var(--eq-hover);
+}
+
+@media (max-width: 800px) {
+  .app-layout .sci-page .sci-input-wrap {
+    width: 100%;
+  }
+}

@@ -1,4 +1,5 @@
 import ScrollToTop from "./Components/ScrollToTop";
+import PageTitle from "./Components/PageTitle";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./Pages/Login";
 import Signup from "./Pages/Signup";
@@ -20,6 +21,7 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <PageTitle />
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />

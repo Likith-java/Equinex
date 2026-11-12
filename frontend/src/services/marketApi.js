@@ -149,11 +149,10 @@ function buildSeries(symbol, period, endValue) {
   const rand = seeded(`${symbol}${period}`);
   const spread = SPREAD[period] || 0.02;
   const data = [];
-  let value = endValue * (1 - spread);
   for (let i = 0; i < labels.length; i += 1) {
     const progress = (i + 1) / labels.length;
     const target = endValue * (1 - spread * (1 - progress));
-    value = target * (1 + (rand() - 0.5) * spread * 0.35);
+    const value = target * (1 + (rand() - 0.5) * spread * 0.35);
     data.push(round(value));
   }
   data[data.length - 1] = round(endValue);
@@ -310,6 +309,6 @@ Stock:  { symbol, company, exchange, sector, price, prevClose, change,
 Analysis: { trend: "BUY"|"HOLD"|"SELL", confidence: 0-100, risk: "Low"|"Medium"|"High", insight }
 Index:  { name, value, prevClose, change, changePercent, description, trend: [numbers] }
 History: { labels: [string], data: [number] }
-CalendarEvent: { id, date: "YYYY-MM-DD", symbol, company, type, detail, description, color }
+CalendarEvent: { id, date: "YYYY-MM-DD", symbol, company, type, detail, description, color, verificationStatus?: "confirmed", sourceUrl?: "official/company/exchange source URL" }
 NewsItem: { id, title, source, publishedAt (ISO), symbol, tickers?: [symbol], summary, url? (link to the full article), category, icon, color, top }
 */

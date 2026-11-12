@@ -22,9 +22,9 @@
         align-self: stretch;
     }
 
-    /* Collapse button sits on the RIGHT side of the sidebar */
+    /* Collapse button sits on the LEFT side of the sidebar */
     .app-layout .sidebar-toggle {
-        align-self: flex-end;
+        align-self: flex-start;
         margin: 0 0 16px;
     }
 
@@ -136,7 +136,7 @@
 /* Dark mode */
 .app-layout.theme-dark :is(
     .summary-card, .market-card, .index-card, .portfolio-card, .stat-card,
-    .history-summary-card, .ai-result-card, .ai-insight-card,
+    .history-summary-card, .ai-insight-card,
     .news-explanation-card, .index-details-card
 ):hover {
     background: #152b41;
@@ -153,7 +153,7 @@
 }
 
 .app-layout.theme-dark :is(
-    .panel, .chart-card, .ai-chart-card, .holdings-card, .history-panel,
+    .panel, .chart-card, .holdings-card, .history-panel,
     .mc-calendar-card, .ai-card, .analyzer-search-card, .trade-card
 ):hover {
     border-color: #2f6aa3;
@@ -162,7 +162,7 @@
 /* Light mode */
 .app-layout.theme-light :is(
     .summary-card, .market-card, .index-card, .portfolio-card, .stat-card,
-    .history-summary-card, .ai-result-card, .ai-insight-card,
+    .history-summary-card, .ai-insight-card,
     .news-explanation-card, .index-details-card
 ):hover {
     background: #edf3fa;
@@ -179,7 +179,7 @@
 }
 
 .app-layout.theme-light :is(
-    .panel, .chart-card, .ai-chart-card, .holdings-card, .history-panel,
+    .panel, .chart-card, .holdings-card, .history-panel,
     .mc-calendar-card, .ai-card, .analyzer-search-card, .trade-card
 ):hover {
     border-color: #b9d0ee;
@@ -195,7 +195,23 @@
         transition: none !important;
     }
     .app-layout :is(.summary-card, .market-card, .index-card, .portfolio-card,
-        .stat-card, .history-summary-card, .ai-result-card, .ai-insight-card):hover {
+        .stat-card, .history-summary-card, .ai-insight-card):hover {
         transform: none;
     }
+}
+
+/* Settings sits in its own container (outside .sidebar-navigation), so it needs
+   the same "active" look as the other links - light blue in light mode. */
+.app-layout.theme-light .dashboard-dashboard-sidebar-bottom a.active,
+.app-layout.theme-light .dashboard-dashboard-sidebar-bottom a[aria-current="page"] {
+    background: #e5efff;
+    color: #215ac7;
+    --tone-bg: #d3e3ff;
+    --tone-fg: #1d4ed8;
+}
+
+.app-layout.theme-dark .dashboard-dashboard-sidebar-bottom a.active,
+.app-layout.theme-dark .dashboard-dashboard-sidebar-bottom a[aria-current="page"] {
+    --tone-bg: #1f4f86;
+    --tone-fg: #ffffff;
 }

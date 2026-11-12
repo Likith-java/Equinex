@@ -156,40 +156,86 @@
         height: 38px;
     }
 }
-/* Fix notification text visibility */
-.notifications-page {
+/* Theme colours.
+   The page is dark by default (the colours above). The light palette below is
+   applied ONLY when the app is in light mode - previously it was applied
+   always, which made the notification cards white in dark mode. */
+.app-layout.theme-dark .notifications-page {
+    color: #e8eef6;
+}
+
+.app-layout.theme-dark .notifications-page-header h1,
+.app-layout.theme-dark .notifications-item-content strong,
+.app-layout.theme-dark .notifications-empty-state h3 {
+    color: #f5f8fc;
+}
+
+.app-layout.theme-dark .notifications-page-header > div > p:not(.notifications-eyebrow),
+.app-layout.theme-dark .notifications-item-content > span,
+.app-layout.theme-dark .notifications-item-content small,
+.app-layout.theme-dark .notifications-empty-state p {
+    color: #91a6ba;
+}
+
+.app-layout.theme-dark .notifications-page-item {
+    background: #0c2135;
+    border-color: #203d56;
+}
+
+.app-layout.theme-dark .notifications-page-item:hover {
+    background: #152b41;
+    border-color: #7465ed;
+}
+
+.app-layout.theme-dark .notifications-mark-all {
+    color: #c9c2ff;
+    background: transparent;
+}
+
+.app-layout.theme-dark .notifications-empty-state {
+    border-color: #203d56;
+}
+
+/* Light mode */
+.app-layout.theme-light .notifications-page {
     color: #1e293b;
 }
 
-.notifications-page-header h1,
-.notifications-item-content strong {
+.app-layout.theme-light .notifications-page-header h1,
+.app-layout.theme-light .notifications-item-content strong {
     color: #1e293b;
 }
 
-.notifications-page-header > div > p:not(.notifications-eyebrow),
-.notifications-item-content > span,
-.notifications-item-content small {
+.app-layout.theme-light .notifications-page-header > div > p:not(.notifications-eyebrow),
+.app-layout.theme-light .notifications-item-content > span,
+.app-layout.theme-light .notifications-item-content small {
     color: #64748b;
 }
 
-.notifications-page-item {
+.app-layout.theme-light .notifications-page-item {
     background: #ffffff;
     border-color: #e2e8f0;
 }
 
-.notifications-page-item:hover {
+.app-layout.theme-light .notifications-page-item:hover {
     border-color: #7465ed;
 }
 
-.notifications-mark-all {
+.app-layout.theme-light .notifications-mark-all {
     color: #5b4bdb;
     background: #ffffff;
 }
 
-.notifications-empty-state h3 {
+.app-layout.theme-light .notifications-empty-state h3 {
     color: #1e293b;
 }
 
-.notifications-empty-state p {
+.app-layout.theme-light .notifications-empty-state p {
     color: #64748b;
 }
+
+/* Icon colours and sizes (SVG icons instead of emoji) */
+.notifications-item-icon { color: #8b7cff; }
+.notifications-item-icon svg { width: 22px; height: 22px; }
+.notifications-empty-state > span { color: #8b7cff; }
+.notifications-empty-state > span svg { width: 40px; height: 40px; }

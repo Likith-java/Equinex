@@ -96,8 +96,14 @@
   margin-top: 22px;
 }
 
-.analyzer-search input {
+.analyzer-input-wrap {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+
+.analyzer-search input {
+  width: 100%;
   padding: 14px;
   background: #071522;
   border: 1px solid #23445f;
@@ -123,6 +129,54 @@
 
 .analyzer-search button:hover {
   opacity: 0.9;
+}
+
+.analyzer-search button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* Suggestions that follow the letters typed in the search box */
+
+.analyzer-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #0d2133;
+  border: 1px solid #23445f;
+  border-radius: 10px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.analyzer-suggestions li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.analyzer-suggestions li strong {
+  min-width: 96px;
+  color: white;
+  font-size: 14px;
+}
+
+.analyzer-suggestions li span {
+  color: #8fa9c2;
+  font-size: 13px;
+}
+
+.analyzer-suggestions li.is-active {
+  background: #163550;
 }
 
 /* Popular Stocks */
@@ -958,4 +1012,35 @@
 
 .app-layout.theme-light .news-explanation-card .news-explanation-note {
   color: #64748b;
+}
+
+/* Search button, suggestions and chips follow the light theme */
+
+.app-layout.theme-light .analyzer-search button {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+}
+
+.app-layout.theme-light .analyzer-search button:hover:not(:disabled) {
+  background: #1d4ed8;
+  opacity: 1;
+}
+
+.app-layout.theme-light .analyzer-suggestions {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 14px 30px rgba(30, 55, 90, 0.14);
+}
+
+.app-layout.theme-light .analyzer-suggestions li strong {
+  color: #172b4d;
+}
+
+.app-layout.theme-light .analyzer-suggestions li span {
+  color: #64748b;
+}
+
+.app-layout.theme-light .analyzer-suggestions li.is-active {
+  background: #eff6ff;
 }

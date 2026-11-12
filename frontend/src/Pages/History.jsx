@@ -43,17 +43,12 @@ function History() {
     }
   };
 
-  const openAnalysis = (item) => {
-    navigate("/ai-analyzer", { state: { historyItem: item } });
-  };
-
   return (
     <main className="history-page">
-      <section className="history-heading">
-        <span className="history-eyebrow">YOUR RESEARCH ACTIVITY</span>
+      <header className="sci-heading">
         <h1>Analysis History</h1>
         <p>Review your previous stock trend and risk analyses.</p>
-      </section>
+      </header>
 
       <section className="history-summary">
         <div className="history-summary-card">
@@ -99,7 +94,7 @@ function History() {
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           >
-            <option value="ALL">All signals</option>
+            <option value="ALL">All stocks</option>
             <option value="BUY">Buy</option>
             <option value="HOLD">Hold</option>
             <option value="SELL">Sell</option>
@@ -132,13 +127,6 @@ function History() {
                     {item.risk} risk
                   </span>
                 </div>
-
-                <button
-                  className="history-open"
-                  onClick={() => openAnalysis(item)}
-                >
-                  View analysis →
-                </button>
               </article>
             ))}
           </div>
@@ -162,8 +150,7 @@ function History() {
 
       <p className="history-disclaimer">
         Your history is kept for {HISTORY_RETENTION_DAYS} days, then removed
-        automatically. It is stored in this browser on this device. Analysis
-        results are for demonstration purposes and are not financial advice.
+        automatically.
       </p>
     </main>
   );

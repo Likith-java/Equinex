@@ -1378,3 +1378,240 @@
         padding-right: 0;
     }
 }
+
+/* ===== TOP GAINERS - SPACING FIX =====
+   Markets.css also defines a global ".stock-row" (2fr 1fr 1fr 100px, 20px
+   padding, a bottom border and block-level <strong> margins). Because every
+   stylesheet is bundled together, those rules were leaking into the Dashboard
+   and pushing the columns apart. These rules are scoped to the Dashboard panel
+   so they always win, and restore the intended compact layout. */
+.dashboard-page .panel .stock-row {
+  grid-template-columns: 28px minmax(0, 1fr) 105px 68px;
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 0;
+}
+
+.dashboard-page .panel .stock-row strong {
+  display: block;
+  margin-bottom: 0;
+}
+
+.dashboard-page .panel .stock-row > div {
+  gap: 4px;
+}
+
+/* Keep the % column in the gain/loss colours (Markets.css greys every span) */
+.dashboard-page .panel .stock-row span.positive {
+  color: #39c894 !important;
+}
+
+.dashboard-page .panel .stock-row span.negative {
+  color: #ff5c70 !important;
+}
+
+/* Markets.css slides rows sideways on hover - keep Dashboard rows in place */
+.dashboard-page .panel .stock-row:hover {
+  transform: none;
+}
+
+@media (max-width: 700px) {
+  .dashboard-page .panel .stock-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+}
+
+/* Theme toggle: square icon button (sun / moon) matching the bell button */
+.app-layout .dashboard-navbar .theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 12px;
+}
+
+/* Centre the bell icon inside its button */
+.notification-button > span:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.notification-button svg {
+  display: block;
+}
+
+/* ===== AVATAR MENU (circle only + custom dropdown) ===== */
+.app-layout .dashboard-navbar .profile-menu {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: 8px;
+}
+
+.profile-menu-trigger {
+  display: flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease;
+}
+
+.profile-menu-trigger:hover,
+.profile-menu-trigger.open,
+.profile-menu-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #8b7cff;
+}
+
+.profile-menu-trigger .profile-avatar {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  color: #fff;
+  font-size: 16px;
+}
+
+.profile-menu-panel {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 200;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid #25425e;
+  border-radius: 16px;
+  background: #0d2034;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transform-origin: top right;
+  animation: profile-menu-in 0.16s ease-out;
+}
+
+/* little pointer towards the avatar */
+.profile-menu-panel::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 17px;
+  width: 11px;
+  height: 11px;
+  border-top: 1px solid #25425e;
+  border-left: 1px solid #25425e;
+  background: #0d2034;
+  transform: rotate(45deg);
+}
+
+@keyframes profile-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #dbe7f3;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.profile-menu-item:hover,
+.profile-menu-item:focus-visible {
+  outline: none;
+  background: rgba(139, 124, 255, 0.16);
+  color: #fff;
+}
+
+.profile-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(139, 124, 255, 0.16);
+  color: #a79bff;
+}
+
+.profile-menu-icon svg {
+  display: block;
+}
+
+.profile-menu-item.danger { color: #ff9a9a; }
+
+.profile-menu-item.danger .profile-menu-icon {
+  background: rgba(255, 107, 107, 0.14);
+  color: #ff7b7b;
+}
+
+.profile-menu-item.danger:hover,
+.profile-menu-item.danger:focus-visible {
+  background: rgba(255, 107, 107, 0.14);
+  color: #ffb3b3;
+}
+
+.profile-menu-divider {
+  height: 1px;
+  margin: 6px 8px;
+  background: #20364e;
+}
+
+/* Light theme */
+.app-layout.theme-light .profile-menu-panel {
+  border-color: #dce5ef;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgba(25, 45, 70, 0.16);
+}
+
+.app-layout.theme-light .profile-menu-panel::before {
+  border-color: #dce5ef;
+  background: #ffffff;
+}
+
+.app-layout.theme-light .profile-menu-item { color: #26364a; }
+
+.app-layout.theme-light .profile-menu-item:hover,
+.app-layout.theme-light .profile-menu-item:focus-visible {
+  background: #eef2ff;
+  color: #172b4d;
+}
+
+.app-layout.theme-light .profile-menu-icon {
+  background: #eef2ff;
+  color: #5b4fd6;
+}
+
+.app-layout.theme-light .profile-menu-item.danger { color: #c93636; }
+
+.app-layout.theme-light .profile-menu-item.danger .profile-menu-icon {
+  background: #fdecec;
+  color: #d64545;
+}
+
+.app-layout.theme-light .profile-menu-item.danger:hover,
+.app-layout.theme-light .profile-menu-item.danger:focus-visible {
+  background: #fdecec;
+  color: #b42a2a;
+}
+
+.app-layout.theme-light .profile-menu-divider { background: #e4ebf3; }
+
+.app-layout.theme-light .profile-menu-trigger .profile-avatar {
+  color: #1769d2;
+  background: #e8f1ff;
+  border-color: #cfe0ff;
+}

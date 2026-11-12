@@ -2,7 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./Profile.css";
 import "./Extrastyle.css";
-import { getCurrentUser, updateCurrentUser } from "../utils/auth";
+import {
+  USERNAME_HINT,
+  getCurrentUser,
+  updateCurrentUser,
+  validateUsername,
+} from "../utils/auth";
 
 // "Member since" comes from the date the account was created.
 const formatMemberSince = (iso) =>
@@ -11,40 +16,59 @@ const formatMemberSince = (iso) =>
     year: "numeric",
   });
 
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
 function Profile() {
   // The logged-in account is the single source of truth.
   const [user] = useState(getCurrentUser);
 
   // Personal information
   const [name, setName] = useState(user?.fullName || "");
-  const [email, setEmail] = useState(user?.email || "");
-  const [phone, setPhone] = useState(user?.phone || "");
+  const [username, setUsername] = useState(user?.username || "");
+  // Once a username exists it is permanent (shown locked, like email and phone).
+  const [lockedUsername, setLockedUsername] = useState(user?.username || "");
+  // Email and phone number are permanent - shown read-only, never editable.
+  const email = user?.email || "";
+  const phone = user?.phone || "";
   const [dob, setDob] = useState(user?.dob || "");
   const [gender, setGender] = useState(user?.gender || "");
   const [city, setCity] = useState(user?.city || "");
 
   // Investor profile
   const [experience, setExperience] = useState(user?.experience || "Beginner");
-  const [risk, setRisk] = useState(user?.risk || "Moderate");
   const [horizon, setHorizon] = useState(user?.horizon || "Medium term");
-  const [exchange, setExchange] = useState(user?.exchange || "NSE");
 
   const memberSince = formatMemberSince(user?.createdAt);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
   const handleSave = () => {
+    // Accounts made before usernames existed may still have none.
+    if (!lockedUsername && username.trim()) {
+      const usernameProblem = validateUsername(username);
+      if (usernameProblem) {
+        setError(usernameProblem);
+        setSaved(false);
+        return;
+      }
+    }
+
     const result = updateCurrentUser({
       fullName: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
+      ...(!lockedUsername && username.trim() ? { username: username.trim() } : {}),
       dob,
       gender,
       city: city.trim(),
       experience,
-      risk,
       horizon,
-      exchange,
     });
 
     if (!result.ok) {
@@ -54,6 +78,7 @@ function Profile() {
     }
 
     // The navbar listens for the account change and updates the name/avatar.
+    if (!lockedUsername && username.trim()) setLockedUsername(username.trim());
     setError("");
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2500);
@@ -63,10 +88,6 @@ function Profile() {
     <main className="profile-page">
       <section className="profile-heading">
         <div>
-          <div className="profile-eyebrow">
-            <span className="profile-status-dot" />
-            ACCOUNT WORKSPACE
-          </div>
           <h1>My Profile</h1>
           <p>Your personal details and investor preferences.</p>
         </div>
@@ -117,42 +138,63 @@ function Profile() {
                 />
               </div>
 
-              <div className="profile-field">
-                <label htmlFor="profile-email">Email address</label>
-                <input
-                  id="profile-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                />
-              </div>
+              {lockedUsername ? (
+                <div className="profile-field">
+                  <span className="profile-field-label">Username</span>
+                  <div className="profile-locked" aria-label="Username (cannot be changed)">
+                    <span className="profile-locked-value">{lockedUsername}</span>
+                    <LockIcon />
+                  </div>
+                  <small className="profile-field-note">Permanent - cannot be changed.</small>
+                </div>
+              ) : (
+                <div className="profile-field">
+                  <label htmlFor="profile-username">Username</label>
+                  <input
+                    id="profile-username"
+                    type="text"
+                    autoComplete="username"
+                    maxLength={20}
+                    placeholder="Choose a unique username"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                  />
+                  <small className="profile-field-note">
+                    {USERNAME_HINT} Once saved, it cannot be changed.
+                  </small>
+                </div>
+              )}
 
               <div className="profile-field-row">
                 <div className="profile-field">
-                  <label htmlFor="profile-phone">Phone number</label>
-                  <input
-                    id="profile-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="Add your phone number"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                  />
+                  <span className="profile-field-label">Email address</span>
+                  <div className="profile-locked" aria-label="Email address (cannot be changed)">
+                    <span className="profile-locked-value">{email}</span>
+                    <LockIcon />
+                  </div>
+                  <small className="profile-field-note">Permanent - cannot be changed.</small>
                 </div>
 
                 <div className="profile-field">
-                  <label htmlFor="profile-city">City</label>
-                  <input
-                    id="profile-city"
-                    type="text"
-                    autoComplete="address-level2"
-                    placeholder="e.g. Bengaluru"
-                    value={city}
-                    onChange={(event) => setCity(event.target.value)}
-                  />
+                  <span className="profile-field-label">Phone number</span>
+                  <div className="profile-locked" aria-label="Phone number (cannot be changed)">
+                    <span className="profile-locked-value">{phone || "Not provided"}</span>
+                    <LockIcon />
+                  </div>
+                  <small className="profile-field-note">Permanent - cannot be changed.</small>
                 </div>
+              </div>
+
+              <div className="profile-field">
+                <label htmlFor="profile-city">City</label>
+                <input
+                  id="profile-city"
+                  type="text"
+                  autoComplete="address-level2"
+                  placeholder="e.g. Bengaluru"
+                  value={city}
+                  onChange={(event) => setCity(event.target.value)}
+                />
               </div>
 
               <div className="profile-field-row">
@@ -191,14 +233,6 @@ function Profile() {
                 <span>Member since</span>
                 <strong>{memberSince}</strong>
               </div>
-              <div className="account-stat">
-                <span>Risk profile</span>
-                <strong>{risk}</strong>
-              </div>
-              <div className="account-stat">
-                <span>Primary market</span>
-                <strong>{exchange}</strong>
-              </div>
             </div>
 
             <div className="profile-section-heading">
@@ -225,21 +259,6 @@ function Profile() {
                 </div>
 
                 <div className="profile-field">
-                  <label htmlFor="profile-risk">Risk appetite</label>
-                  <select
-                    id="profile-risk"
-                    value={risk}
-                    onChange={(event) => setRisk(event.target.value)}
-                  >
-                    <option>Conservative</option>
-                    <option>Moderate</option>
-                    <option>Aggressive</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="profile-field-row">
-                <div className="profile-field">
                   <label htmlFor="profile-horizon">Investment horizon</label>
                   <select
                     id="profile-horizon"
@@ -251,25 +270,13 @@ function Profile() {
                     <option>Long term</option>
                   </select>
                 </div>
-
-                <div className="profile-field">
-                  <label htmlFor="profile-exchange">Preferred exchange</label>
-                  <select
-                    id="profile-exchange"
-                    value={exchange}
-                    onChange={(event) => setExchange(event.target.value)}
-                  >
-                    <option>NSE</option>
-                    <option>BSE</option>
-                  </select>
-                </div>
               </div>
 
               <div className="settings-divider" />
 
               <div className="profile-link-row">
                 <div>
-                  <strong>Theme, notifications &amp; security</strong>
+                  <strong>Notifications &amp; security</strong>
                   <p>Manage these in Settings.</p>
                 </div>
                 <Link to="/settings" className="secondary-button">
