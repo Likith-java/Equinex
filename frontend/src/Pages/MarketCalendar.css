@@ -811,3 +811,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+.app-layout .gcal-modal .gcal-remind-note {
+  color: var(--eq-muted);
+  font-size: 12px;
+}
+
+.app-layout .gcal-modal .gcal-added {
+  margin: 4px 0 0;
+  color: #12a371;
+  font-size: 13px;
+}

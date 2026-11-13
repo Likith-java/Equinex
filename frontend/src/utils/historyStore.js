@@ -1,6 +1,5 @@
 import { readUserJSON, writeUserJSON, removeUserKey } from "./auth";
 
-// Analysis history is kept for 30 days (it used to be much shorter).
 export const HISTORY_RETENTION_DAYS = 30;
 const MAX_RECORDS = 500;
 const KEY = "equinex-analysis-history";

@@ -1,24 +1,20 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import "./NewsModal.css";
-import useAsyncData from "../hooks/useAsyncData";
-import { getStocks } from "../services/marketApi";
 import { timeAgo } from "../utils/format";
 
-// Opens when a news item is clicked (Market Calendar page and Stock Change Intelligence).
-function NewsModal({ item, onClose }) {
-  const navigate = useNavigate();
-  const { data: stocks } = useAsyncData(getStocks, []);
+// Link to the full article. The backend should send `url` on every news item;
+// until then (demo data) it falls back to a news search for the headline.
+const articleLink = (item) =>
+  item.url ||
+  `https://www.google.com/search?tbm=nws&q=${encodeURIComponent(`${item.title} ${item.source}`)}`;
 
+// Opens when a news item is clicked on the Market Calendar page.
+function NewsModal({ item, onClose }) {
   useEffect(() => {
     const onKey = (event) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-
-  // Only link to stock pages that really exist in the app.
-  const known = new Set((stocks || []).map((s) => s.symbol));
-  const related = [...new Set([item.symbol, ...(item.tickers || [])])].filter((s) => known.has(s));
 
   return (
     <div className="news-modal-overlay" onClick={onClose} role="presentation">
@@ -52,21 +48,14 @@ function NewsModal({ item, onClose }) {
         </p>
 
         <div className="news-modal-actions">
-          {related.map((symbol) => (
-            <button
-              type="button"
-              key={symbol}
-              className="news-modal-secondary"
-              onClick={() => navigate(`/stock/${symbol}`)}
-            >
-              View {symbol}
-            </button>
-          ))}
-          {item.url && (
-            <a className="news-modal-primary" href={item.url} target="_blank" rel="noreferrer">
-              Read full article ↗
-            </a>
-          )}
+          <a
+            className="news-modal-primary"
+            href={articleLink(item)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Go to article ↗
+          </a>
         </div>
       </section>
     </div>

@@ -255,11 +255,6 @@ function StockDetails() {
                                 </strong>
                             </div>
                         </div>
-
-                        <div className="ai-explanation">
-                            <span>AI Insight</span>
-                            <p>{analysis.insight}</p>
-                        </div>
                     </>
                 ) : (
                     <p>Loading analysis...</p>

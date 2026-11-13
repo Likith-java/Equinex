@@ -1,5 +1,6 @@
 import { useOutletContext } from "react-router-dom";
 import "./Notifications.css";
+import { BellIcon, AIIcon } from "../Components/SidebarIcons";
 
 function Notifications() {
     const {
@@ -16,9 +17,6 @@ function Notifications() {
         <div className="notifications-page">
             <div className="notifications-page-header">
                 <div>
-                    <p className="notifications-eyebrow">
-                        EQUINEX UPDATES
-                    </p>
                     <h1>Notifications</h1>
                     <p>
                         Stay updated with your stock analysis workspace.
@@ -39,7 +37,7 @@ function Notifications() {
             <div className="notifications-list">
                 {notifications.length === 0 ? (
                     <div className="notifications-empty-state">
-                        <span>🔔</span>
+                        <span><BellIcon /></span>
                         <h3>You're all caught up!</h3>
                         <p>New notifications will appear here.</p>
                     </div>
@@ -55,9 +53,7 @@ function Notifications() {
                             }
                         >
                             <span className="notifications-item-icon">
-                                {notification.title.includes("AI")
-                                    ? "🤖"
-                                    : "🔔"}
+                                {notification.title.includes("AI") ? <AIIcon /> : <BellIcon />}
                             </span>
 
                             <span className="notifications-item-content">

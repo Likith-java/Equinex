@@ -261,3 +261,393 @@
 .app-layout.theme-light .portfolio-section-title {
   color: #1c2938;
 }
+
+/* ===== PERSONALISED PORTFOLIO ===== */
+
+/* Investor profile chips */
+.portfolio-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.portfolio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 999px;
+  color: #8fa9c2;
+  font-size: 13px;
+}
+
+.portfolio-chip strong {
+  color: #e5edf7;
+  font-weight: 600;
+}
+
+.portfolio-profile-edit {
+  margin-left: 4px;
+  color: #2b8cff;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.portfolio-profile-edit:hover {
+  text-decoration: underline;
+}
+
+/* Section title + add button */
+.page-container .portfolio-section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 14px;
+}
+
+.page-container .portfolio-section-row .portfolio-section-title {
+  margin: 0;
+}
+
+.portfolio-add-toggle {
+  padding: 8px 16px;
+  background: transparent;
+  border-radius: 6px;
+  color: #2b8cff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.portfolio-add-toggle:hover {
+  background: #2b8cff;
+  color: #ffffff;
+}
+
+/* Add-holding form */
+.portfolio-add-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 20px 25px;
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+}
+
+.portfolio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.portfolio-field label {
+  color: #8fa9c2;
+  font-size: 13px;
+}
+
+.portfolio-field input,
+.portfolio-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: #0a1b2b;
+  border: 1px solid #1d405c;
+  border-radius: 8px;
+  color: #e5edf7;
+  font-size: 14px;
+}
+
+.portfolio-field input:focus,
+.portfolio-field select:focus {
+  outline: none;
+  border-color: #2b8cff;
+}
+
+.portfolio-add-submit {
+  padding: 11px 18px;
+  background: #2b8cff;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.portfolio-add-submit:hover {
+  background: #1f78e0;
+}
+
+.portfolio-form-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ff8f8f;
+  font-size: 13px;
+}
+
+/* Holdings table: extra narrow column for the remove button */
+.holdings-header,
+.holding-row {
+  grid-template-columns: 2fr 0.7fr 1.2fr 1.3fr 1.3fr 1.3fr 36px;
+}
+
+.holding-remove {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #8fa9c2;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.holding-remove:hover {
+  border-color: #ff5c70;
+  color: #ff5c70;
+}
+
+.portfolio-empty {
+  margin: 0;
+  padding: 22px 25px;
+  color: #8fa9c2;
+}
+
+/* Personalised insight cards */
+.portfolio-insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.portfolio-insight-card {
+  padding: 22px 25px;
+  background: #0d2133;
+  border: 1px solid #1d405c;
+  border-radius: 14px;
+}
+
+.portfolio-insight-card h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.portfolio-insight-card p {
+  margin: 0 0 10px;
+  color: #b9c9dc;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.portfolio-insight-card p:last-child {
+  margin-bottom: 0;
+}
+
+.portfolio-insight-card strong {
+  color: #e5edf7;
+}
+
+.portfolio-insight-big {
+  color: #e5edf7 !important;
+  font-size: 24px !important;
+  font-weight: 700;
+}
+
+.portfolio-insight-big small {
+  color: #8fa9c2;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.portfolio-insight-warning {
+  padding: 10px 12px;
+  background: rgba(255, 176, 64, 0.1);
+  border: 1px solid rgba(255, 176, 64, 0.35);
+  border-radius: 8px;
+  color: #ffc46b !important;
+  font-size: 13px !important;
+}
+
+.portfolio-insight-tip {
+  color: #8fa9c2 !important;
+  font-size: 13px !important;
+}
+
+/* Sector bars */
+.portfolio-sector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.portfolio-sector-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: #b9c9dc;
+  font-size: 13px;
+}
+
+.portfolio-sector-track {
+  height: 8px;
+  overflow: hidden;
+  background: #0a1b2b;
+  border-radius: 999px;
+}
+
+.portfolio-sector-fill {
+  height: 100%;
+  background: #2b8cff;
+  border-radius: 999px;
+}
+
+/* Ideas */
+.portfolio-ideas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.portfolio-idea {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  background: #0a1b2b;
+  border: 1px solid #1d405c;
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.portfolio-idea:hover {
+  border-color: #2b8cff;
+}
+
+.portfolio-idea-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.portfolio-idea-top strong {
+  color: #e5edf7;
+  font-size: 14px;
+}
+
+.portfolio-idea-top small {
+  color: #8fa9c2;
+  font-size: 12px;
+}
+
+.portfolio-idea-why {
+  color: #b9c9dc;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+  .holdings-header,
+  .holding-row {
+    min-width: 900px;
+  }
+
+  .portfolio-add-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .portfolio-add-form .portfolio-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .portfolio-insights {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----- light mode ----- */
+.app-layout.theme-light .portfolio-chip,
+.app-layout.theme-light .portfolio-add-form,
+.app-layout.theme-light .portfolio-insight-card {
+  background: #ffffff;
+  border: 1px solid #e0e7ef;
+  box-shadow: 0 4px 14px rgba(25, 45, 70, 0.05);
+}
+
+.app-layout.theme-light .portfolio-chip {
+  color: #64748b;
+  box-shadow: none;
+}
+
+.app-layout.theme-light .portfolio-chip strong,
+.app-layout.theme-light .portfolio-insight-card h3,
+.app-layout.theme-light .portfolio-insight-card strong,
+.app-layout.theme-light .portfolio-insight-big,
+.app-layout.theme-light .portfolio-idea-top strong {
+  color: #1c2938;
+}
+
+.app-layout.theme-light .portfolio-insight-card p,
+.app-layout.theme-light .portfolio-idea-why,
+.app-layout.theme-light .portfolio-sector-label {
+  color: #344256;
+}
+
+.app-layout.theme-light .portfolio-insight-tip,
+.app-layout.theme-light .portfolio-insight-big small,
+.app-layout.theme-light .portfolio-idea-top small,
+.app-layout.theme-light .portfolio-field label,
+.app-layout.theme-light .portfolio-empty,
+.app-layout.theme-light .holding-remove {
+  color: #64748b;
+}
+
+.app-layout.theme-light .portfolio-insight-warning {
+  background: #fff6e5;
+  border-color: #f3d59b;
+  color: #9a6200 !important;
+}
+
+.app-layout.theme-light .portfolio-field input,
+.app-layout.theme-light .portfolio-field select,
+.app-layout.theme-light .portfolio-idea,
+.app-layout.theme-light .portfolio-sector-track {
+  background: #f3f6fb;
+  border-color: #e0e7ef;
+  color: #1c2938;
+}
+
+.app-layout.theme-light .portfolio-sector-track {
+  border: none;
+}
+
+.app-layout.theme-light .portfolio-idea:hover {
+  border-color: #2b8cff;
+}
+
+.app-layout.theme-light .portfolio-form-error {
+  color: #dc2626;
+}
+
+.app-layout.theme-light .holding-remove:hover {
+  color: #dc2626;
+  border-color: #dc2626;
+}
+.app-layout .portfolio-page .portfolio-insight-big {
+  color: #1769d1 !important;
+}

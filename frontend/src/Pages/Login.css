@@ -307,3 +307,52 @@
 .login-remember input {
   accent-color: #00c997;
 }
+.login-card .password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.login-card .password-input-wrapper input {
+  width: 100%;
+  padding: 13px 50px 13px 15px;
+  box-sizing: border-box;
+}
+
+.login-card .password-input-wrapper .password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+  padding: 0;
+
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #4da3ff;
+
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.login-card .password-input-wrapper .password-toggle svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+}
+
+.login-card .password-input-wrapper .password-toggle:hover {
+  color: #7fc1ff;
+}
+
+.login-card input::-ms-reveal,
+.login-card input::-ms-clear {
+  display: none;
+}

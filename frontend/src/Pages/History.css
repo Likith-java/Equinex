@@ -522,3 +522,19 @@
 .app-layout.theme-light .history-page .history-risk {
   color: #64748b !important;
 }
+
+/* Light-mode empty state: keep the icon and primary action consistent with the page. */
+.app-layout.theme-light .history-page .history-empty-icon {
+  background: #e8effb;
+  color: #2457a7;
+  border-color: #cbdcf5;
+}
+
+.app-layout.theme-light .history-page .history-empty button {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.app-layout.theme-light .history-page .history-empty button:hover {
+  background: #1d4ed8;
+}

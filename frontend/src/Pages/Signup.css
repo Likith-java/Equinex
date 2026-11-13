@@ -28,9 +28,10 @@
 /* Small logo at top-left */
 
 .signup-top-logo {
-  position: absolute;
+  position: fixed; /* stays put while the form scrolls */
   top: 28px;
   left: 32px;
+  z-index: 20;
 }
 
 /* Signup card */
@@ -376,4 +377,85 @@
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.signup-card .password-input-wrapper input {
+  width: 100%;
+  padding: 12px 65px 12px 15px;
+  box-sizing: border-box;
+}
+
+.signup-card .password-input-wrapper .password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+
+  display: block;
+  visibility: visible;
+  opacity: 1;
+
+  padding: 5px;
+  border: none;
+  background: transparent;
+  color: #4da3ff;
+
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signup-card .password-input-wrapper .password-toggle:hover {
+  color: #7fc1ff;
+}
+.signup-card input[type="password"]::-ms-reveal,
+.signup-card input[type="password"]::-ms-clear {
+  display: none;
+}
+.signup-card .signup-password-hint {
+  color: #4da3ff !important;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 12px 0 0;
+}
+/* On narrow screens the card is as wide as the screen, so give the fixed logo
+   a bar of its own so the form never slides underneath it. */
+@media (max-width: 940px) {
+  .signup-top-logo {
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 18px 20px;
+    background: #071522;
+    border-bottom: 1px solid #12293d;
+  }
+
+  .signup-page {
+    padding-top: 100px;
+  }
+}
+
+/* Username (wider) next to City (smaller) */
+@media (min-width: 641px) {
+  .signup-card .form-row.signup-row-username {
+    grid-template-columns: 1.7fr 1fr;
+  }
+}
+
+.signup-card .signup-username-hint {
+  margin: 0 0 14px;
+}
+
+.signup-card .signup-field-error {
+  margin: 6px 0 0;
+  color: #ff8f8f;
+  font-size: 12px;
 }

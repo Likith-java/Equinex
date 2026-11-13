@@ -10,31 +10,83 @@ import { formatINR } from "../utils/format";
 function AIAnalyzer() {
   const location = useLocation();
 
-  const [stock, setStock] = useState("");
-  const [analyzedStock, setAnalyzedStock] = useState(null);
+  // Opened from the History page: start with the saved result already in place.
+  const historyItem = location.state?.historyItem;
+
+  const [stock, setStock] = useState(historyItem?.name ?? "");
+  const [analyzedStock, setAnalyzedStock] = useState(historyItem ?? null);
   const [series, setSeries] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
   const { data: stocks } = useAsyncData(getStocks, []);
   const popular = (stocks || []).slice(0, 4).map((s) => s.symbol);
   const examples = popular.length ? popular : ["RELIANCE", "TCS", "INFY", "HDFCBANK"];
 
-  // Opened from the History page: show the saved result.
-  useEffect(() => {
-    const item = location.state?.historyItem;
+  // Suggestions follow what the user has typed: symbols that start with the typed
+  // letters come first (A-Z), then stocks whose company name has a word starting
+  // with them. Nothing is suggested until the user types a letter.
+  const query = stock.trim().toUpperCase();
+  const bySymbol = (a, b) => a.symbol.localeCompare(b.symbol);
+  const suggestions = query
+    ? [
+        ...(stocks || []).filter((item) => item.symbol.toUpperCase().startsWith(query)).sort(bySymbol),
+        ...(stocks || [])
+          .filter(
+            (item) =>
+              !item.symbol.toUpperCase().startsWith(query) &&
+              item.company
+                .toUpperCase()
+                .split(/[\s.,&()-]+/)
+                .some((word) => word.startsWith(query))
+          )
+          .sort(bySymbol),
+      ].slice(0, 8)
+    : [];
+  const listOpen = showSuggestions && suggestions.length > 0;
 
-    if (item) {
-      setStock(item.name);
-      setAnalyzedStock(item);
-      getStockHistory(item.name, "1M").then((h) => setSeries(h.data));
-      window.history.replaceState({}, document.title);
+  const chooseSuggestion = (symbol) => {
+    setStock(symbol);
+    setShowSuggestions(false);
+    setActiveIndex(-1);
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === "ArrowDown" && suggestions.length) {
+      event.preventDefault();
+      setShowSuggestions(true);
+      setActiveIndex((index) => (index + 1) % suggestions.length);
+    } else if (event.key === "ArrowUp" && suggestions.length) {
+      event.preventDefault();
+      setShowSuggestions(true);
+      setActiveIndex((index) => (index <= 0 ? suggestions.length - 1 : index - 1));
+    } else if (event.key === "Escape") {
+      setShowSuggestions(false);
+      setActiveIndex(-1);
+    } else if (event.key === "Enter") {
+      if (listOpen && activeIndex >= 0) {
+        event.preventDefault();
+        chooseSuggestion(suggestions[activeIndex].symbol);
+      } else {
+        setShowSuggestions(false);
+        handleAnalyze();
+      }
     }
-  }, [location.state]);
+  };
+
+  // Load the chart for the saved result, then clear the navigation state.
+  useEffect(() => {
+    if (!historyItem) return;
+    getStockHistory(historyItem.name, "1M").then((h) => setSeries(h.data));
+    window.history.replaceState({}, document.title);
+  }, [historyItem]);
 
   const handleAnalyze = async () => {
     const symbol = stock.trim().toUpperCase();
     if (!symbol) return;
 
+    setShowSuggestions(false);
     setBusy(true);
     const [quote, analysis, history] = await Promise.all([
       getStock(symbol),
@@ -81,18 +133,50 @@ function AIAnalyzer() {
 
       <div className="analyzer-search-card">
         <h2>Analyze a Stock</h2>
-        <p>Enter a stock symbol to generate an AI-based analysis.</p>
+        <p>Enter a stock to generate an AI-based analysis.</p>
 
         <div className="analyzer-search">
-          <input
-            type="text"
-            placeholder={`Enter stock symbol e.g. ${examples[0]}`}
-            value={stock}
-            onChange={(event) => setStock(event.target.value.toUpperCase())}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleAnalyze();
-            }}
-          />
+          <div className="analyzer-input-wrap">
+            <input
+              type="text"
+              placeholder={`Enter stock  e.g. ${examples[0]}`}
+              value={stock}
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={listOpen}
+              aria-controls="analyzer-suggestions"
+              aria-autocomplete="list"
+              onChange={(event) => {
+                setStock(event.target.value.toUpperCase());
+                setShowSuggestions(true);
+                setActiveIndex(-1);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={() => setShowSuggestions(false)}
+              onKeyDown={handleKeyDown}
+            />
+
+            {listOpen && (
+              <ul className="analyzer-suggestions" id="analyzer-suggestions" role="listbox">
+                {suggestions.map((item, index) => (
+                  <li
+                    key={item.symbol}
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    className={index === activeIndex ? "is-active" : ""}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      chooseSuggestion(item.symbol);
+                    }}
+                    onMouseEnter={() => setActiveIndex(index)}
+                  >
+                    <strong>{item.symbol}</strong>
+                    <span>{item.company}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <button onClick={handleAnalyze} disabled={busy}>
             {busy ? "Analyzing..." : "Analyze"}
           </button>
@@ -101,7 +185,7 @@ function AIAnalyzer() {
         <div className="popular-stocks">
           <span>Try:</span>
           {examples.map((symbol) => (
-            <button key={symbol} onClick={() => setStock(symbol)}>
+            <button key={symbol} onClick={() => chooseSuggestion(symbol)}>
               {symbol}
             </button>
           ))}

@@ -66,6 +66,33 @@ const publicUser = (user) => {
 };
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+const normalizeUsername = (name) => String(name || "").trim().toLowerCase();
+
+// ----- phone rule -------------------------------------------------------------
+// Phone numbers must be exactly 10 digits.
+export const PHONE_ERROR = "Phone number must be exactly 10 digits.";
+export const validatePhone = (phone) => (/^[0-9]{10}$/.test(String(phone || "")) ? "" : PHONE_ERROR);
+
+// ----- username rules ---------------------------------------------------------
+// 4-20 characters, must start with a letter, then letters, numbers or underscores.
+// No "@" is allowed so the login box can tell a username from an email.
+export const USERNAME_HINT =
+  "Username: 4-20 characters, starts with a letter, only letters, numbers and underscores (_). Must be unique.";
+
+export function validateUsername(username) {
+  const value = String(username || "").trim();
+  if (value.length < 4 || value.length > 20) return "Username must be 4-20 characters long.";
+  if (!/^[A-Za-z]/.test(value)) return "Username must start with a letter.";
+  if (!/^[A-Za-z0-9_]+$/.test(value)) {
+    return "Username can only contain letters, numbers and underscores (_).";
+  }
+  return "";
+}
+
+const isUsernameTaken = (users, username, exceptIndex = -1) =>
+  users.some(
+    (user, i) => i !== exceptIndex && user.username && normalizeUsername(user.username) === normalizeUsername(username)
+  );
 
 export function getCurrentUser() {
   const id = getSessionId();
@@ -78,12 +105,37 @@ export const isLoggedIn = () => getCurrentUser() !== null;
 export const getFirstName = (user) =>
   String(user?.fullName || "").trim().split(/\s+/)[0] || "there";
 
+// ----- password rules -------------------------------------------------------
+// Applied when a password is CREATED or CHANGED (Sign up / Settings).
+// Login deliberately does not re-check these rules - it only compares the hash,
+// so accounts created before these rules existed can still sign in.
+export const PASSWORD_HINT =
+  "Min. 8 characters, starting with a capital letter, including a number and at least one special character.";
+
+export function validatePassword(password) {
+  const value = String(password || "");
+  if (value.length < 8) return "Password must be at least 8 characters long.";
+  if (!/^[A-Z]/.test(value)) return "Password must begin with a capital letter (A-Z).";
+  if (!/[0-9]/.test(value)) return "Password must include at least one number.";
+  if (!/[^A-Za-z0-9]/.test(value)) return "Password must include at least one special character (e.g. !, @, #, or $).";
+  return "";
+}
+
 export async function signUp(details) {
   const email = normalizeEmail(details.email);
   const users = getUsers();
 
   if (users.some((user) => user.email === email)) {
     return { ok: false, error: "An account with this email already exists. Please log in." };
+  }
+
+  const phoneProblem = validatePhone(details.phone);
+  if (phoneProblem) return { ok: false, error: phoneProblem };
+
+  const usernameProblem = validateUsername(details.username);
+  if (usernameProblem) return { ok: false, error: usernameProblem };
+  if (isUsernameTaken(users, details.username)) {
+    return { ok: false, error: "That username is already taken. Please choose another." };
   }
 
   const { password, confirmPassword, ...profile } = details;
@@ -96,6 +148,7 @@ export async function signUp(details) {
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     fullName: String(details.fullName || "").trim(),
+    username: String(details.username || "").trim(),
     email,
     passwordHash: await hashPassword(password),
     createdAt: new Date().toISOString(),
@@ -107,12 +160,18 @@ export async function signUp(details) {
   return { ok: true, user: publicUser(user) };
 }
 
-export async function login(email, password, remember = false) {
-  const user = getUsers().find((item) => item.email === normalizeEmail(email));
+// "identifier" can be either the account's email address or its username.
+export async function login(identifier, password, remember = false) {
+  const typed = String(identifier || "").trim();
+  const user = getUsers().find((item) =>
+    typed.includes("@")
+      ? item.email === normalizeEmail(typed)
+      : item.username && normalizeUsername(item.username) === normalizeUsername(typed)
+  );
   const hash = await hashPassword(password);
 
   if (!user || user.passwordHash !== hash) {
-    return { ok: false, error: "Incorrect email or password." };
+    return { ok: false, error: "Incorrect email/username or password." };
   }
 
   startSession(user.id, remember);
@@ -132,12 +191,25 @@ export function updateCurrentUser(changes) {
   const index = users.findIndex((user) => user.id === id);
   if (index === -1) return { ok: false, error: "You are not logged in." };
 
-  if (changes.email !== undefined) {
-    const email = normalizeEmail(changes.email);
-    if (users.some((user, i) => i !== index && user.email === email)) {
-      return { ok: false, error: "That email is already used by another account." };
+  // Email and phone number are permanent - they can never be changed here.
+  // eslint-disable-next-line no-unused-vars
+  const { email: _email, phone: _phone, ...allowed } = changes;
+  changes = allowed;
+
+  // A username is permanent once it has been set (older accounts may set it one time).
+  if (users[index].username) {
+    // eslint-disable-next-line no-unused-vars
+    const { username: _username, ...withoutUsername } = changes;
+    changes = withoutUsername;
+  }
+
+  if (changes.username !== undefined) {
+    const usernameProblem = validateUsername(changes.username);
+    if (usernameProblem) return { ok: false, error: usernameProblem };
+    if (isUsernameTaken(users, changes.username, index)) {
+      return { ok: false, error: "That username is already taken. Please choose another." };
     }
-    changes = { ...changes, email };
+    changes = { ...changes, username: String(changes.username).trim() };
   }
 
   users[index] = { ...users[index], ...changes };

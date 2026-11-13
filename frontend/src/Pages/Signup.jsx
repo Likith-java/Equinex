@@ -1,9 +1,16 @@
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import Logo from "../Components/Logo";
-import { isLoggedIn, signUp } from "../utils/auth";
+import {
+  PASSWORD_HINT,
+  USERNAME_HINT,
+  isLoggedIn,
+  signUp,
+  validatePassword,
+  validatePhone,
+  validateUsername,
+} from "../utils/auth";
 import "./Signup.css";
-
 const MIN_AGE = 18;
 
 const toISO = (date) => date.toISOString().slice(0, 10);
@@ -21,15 +28,14 @@ const ageFrom = (dob) => {
 
 const emptyForm = {
   fullName: "",
+  username: "",
   email: "",
   phone: "",
   dob: "",
   gender: "",
   city: "",
   experience: "Beginner",
-  risk: "Moderate",
   horizon: "Medium term",
-  exchange: "NSE",
   password: "",
   confirmPassword: "",
   agree: false,
@@ -40,7 +46,9 @@ function Signup() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const [showPassword, setShowPassword] = useState(true);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(true);
   if (isLoggedIn()) return <Navigate to="/dashboard" replace />;
 
   const today = new Date();
@@ -63,33 +71,37 @@ function Signup() {
       setError("Please enter your full name.");
       return;
     }
-    if (form.phone.trim() && !/^[0-9+\-\s()]{7,15}$/.test(form.phone.trim())) {
-      setError("Please enter a valid phone number.");
+    const usernameProblem = validateUsername(form.username);
+    if (usernameProblem) {
+      setError(usernameProblem);
+      return;
+    }
+    const phoneProblem = validatePhone(form.phone);
+    if (phoneProblem) {
+      setPhoneTouched(true);
+      setError(phoneProblem);
       return;
     }
     if (!form.dob || ageFrom(form.dob) < MIN_AGE) {
       setError(`You must be at least ${MIN_AGE} years old to create an investing profile.`);
       return;
     }
-    if (form.password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+    const passwordProblem = validatePassword(form.password);
+    if (passwordProblem) {
+      setError(passwordProblem);
       return;
     }
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match. Please try again.");
       return;
     }
-    if (!form.agree) {
-      setError("Please accept the terms to continue.");
-      return;
-    }
-
     setBusy(true);
     const { agree, ...details } = form;
     void agree;
     const result = await signUp({
       ...details,
-      phone: form.phone.trim(),
+      username: form.username.trim(),
+      phone: form.phone,
       city: form.city.trim(),
     });
     setBusy(false);
@@ -115,8 +127,6 @@ function Signup() {
         </p>
 
         <form onSubmit={handleSignup}>
-          <h2 className="signup-section">Personal details</h2>
-
           <div className="form-group">
             <label htmlFor="signup-name">Full Name</label>
             <input
@@ -145,15 +155,29 @@ function Signup() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="signup-phone">Phone number (optional)</label>
+              <label htmlFor="signup-phone">Phone number</label>
               <input
                 id="signup-phone"
                 type="tel"
-                placeholder="e.g. 9876543210"
-                autoComplete="tel"
+                inputMode="numeric"
+                placeholder="10-digit phone number"
+                autoComplete="tel-national"
                 value={form.phone}
-                onChange={update("phone")}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    phone: event.target.value.replace(/\D/g, "").slice(0, 15),
+                  }))
+                }
+                onBlur={() => setPhoneTouched(true)}
+                aria-invalid={phoneTouched && Boolean(validatePhone(form.phone))}
+                required
               />
+              {phoneTouched && validatePhone(form.phone) && (
+                <p className="signup-field-error" role="alert">
+                  {validatePhone(form.phone)}
+                </p>
+              )}
             </div>
           </div>
 
@@ -188,97 +212,121 @@ function Signup() {
             </div>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="signup-city">City</label>
-            <input
-              id="signup-city"
-              type="text"
-              placeholder="e.g. Bengaluru"
-              autoComplete="address-level2"
-              value={form.city}
-              onChange={update("city")}
-              required
-            />
-          </div>
-
-          <h2 className="signup-section">Investor profile</h2>
-
-          <div className="form-row">
+          <div className="form-row signup-row-username">
             <div className="form-group">
-              <label htmlFor="signup-experience">Experience level</label>
-              <select id="signup-experience" value={form.experience} onChange={update("experience")}>
-                <option>Beginner</option>
-                <option>Intermediate</option>
-                <option>Advanced</option>
-              </select>
+              <label htmlFor="signup-username">Username</label>
+              <input
+                id="signup-username"
+                type="text"
+                placeholder="Choose a unique username"
+                autoComplete="username"
+                maxLength={20}
+                value={form.username}
+                onChange={update("username")}
+                required
+              />
             </div>
 
             <div className="form-group">
-              <label htmlFor="signup-risk">Risk appetite</label>
-              <select id="signup-risk" value={form.risk} onChange={update("risk")}>
-                <option>Conservative</option>
-                <option>Moderate</option>
-                <option>Aggressive</option>
-              </select>
+              <label htmlFor="signup-city">City</label>
+              <input
+                id="signup-city"
+                type="text"
+                placeholder="e.g. Bengaluru"
+                autoComplete="address-level2"
+                value={form.city}
+                onChange={update("city")}
+                required
+              />
             </div>
           </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="signup-horizon">Investment horizon</label>
-              <select id="signup-horizon" value={form.horizon} onChange={update("horizon")}>
-                <option>Short term</option>
-                <option>Medium term</option>
-                <option>Long term</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="signup-exchange">Preferred exchange</label>
-              <select id="signup-exchange" value={form.exchange} onChange={update("exchange")}>
-                <option>NSE</option>
-                <option>BSE</option>
-              </select>
-            </div>
-          </div>
-
-          <h2 className="signup-section">Security</h2>
+          <p className="signup-password-hint signup-username-hint">{USERNAME_HINT}</p>
 
           <div className="form-row">
             <div className="form-group">
               <label htmlFor="signup-password">Password</label>
-              <input
-                id="signup-password"
-                type="password"
-                placeholder="At least 8 characters"
-                autoComplete="new-password"
-                value={form.password}
-                onChange={update("password")}
-                required
-              />
+
+              <div className="password-input-wrapper">
+                <input
+                  id="signup-password"
+                  type={showPassword ? "password" : "text"}
+                  placeholder="Set a password"
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={update("password")}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Show password" : "Hide password"}
+                >
+                  {showPassword ? (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                      stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                      strokeLinejoin="round">
+                      <path d="M3 3l18 18" />
+                      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                      <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 9 5 10 7a13 13 0 0 1-3 3.8" />
+                      <path d="M6.2 6.2C3.8 7.7 2.4 10 2 12c1 2 5 7 10 7 1 0 2-.2 2.9-.6" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                      stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                      strokeLinejoin="round">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="form-group">
               <label htmlFor="signup-confirm-password">Confirm Password</label>
-              <input
-                id="signup-confirm-password"
-                type="password"
-                placeholder="Confirm your password"
-                autoComplete="new-password"
-                value={form.confirmPassword}
-                onChange={update("confirmPassword")}
-                required
-              />
+
+              <div className="password-input-wrapper">
+                <input
+                  id="signup-confirm-password"
+                  type={showConfirmPassword ?  "password" : "text"}
+                  placeholder="Confirm your password"
+                  autoComplete="new-password"
+                  value={form.confirmPassword}
+                  onChange={update("confirmPassword")}
+                  required
+                />
+
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  aria-label={showConfirmPassword ? "Show password" : "Hide password"}
+                >
+                  {showConfirmPassword ? (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                      stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                      strokeLinejoin="round">
+                      <path d="M3 3l18 18" />
+                      <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                      <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 9 5 10 7a13 13 0 0 1-3 3.8" />
+                      <path d="M6.2 6.2C3.8 7.7 2.4 10 2 12c1 2 5 7 10 7 1 0 2-.2 2.9-.6" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+                      stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                      strokeLinejoin="round">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
-          <label className="signup-terms">
-            <input type="checkbox" checked={form.agree} onChange={update("agree")} />
-            <span>
-              I understand Equinex gives AI-generated analysis for learning
-              purposes only, and it is not financial advice.
-            </span>
-          </label>
+          <p className="signup-password-hint">{PASSWORD_HINT}</p>
 
           {error && (
             <p role="alert" className="signup-error">
@@ -290,19 +338,6 @@ function Signup() {
             {busy ? "Creating account..." : "Create Account"}
           </button>
         </form>
-
-        <div className="auth-divider">
-          <span>OR</span>
-        </div>
-
-        <button
-          type="button"
-          className="google-button"
-          onClick={() => alert("Google sign-in is not configured yet.")}
-        >
-          <span className="google-icon">G</span>
-          <span>Continue with Google</span>
-        </button>
 
         <p className="switch-auth">
           Already have an account?

@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import "./Profile.css";
 import "./Extrastyle.css";
-import { changePassword, logout } from "../utils/auth";
+import { changePassword, validatePassword } from "../utils/auth";
 
 // Small helpers for the on/off switches saved in localStorage.
 const readFlag = (key, fallback = true) => {
@@ -11,15 +10,6 @@ const readFlag = (key, fallback = true) => {
 };
 
 function Settings() {
-  const navigate = useNavigate();
-
-  // Appearance
-  const [lightMode, setLightMode] = useState(
-    () => localStorage.getItem("equinex-theme") === "light"
-  );
-  const [startCollapsed, setStartCollapsed] = useState(
-    () => localStorage.getItem("equinex-sidebar-default") === "collapsed"
-  );
 
   // Notification preferences
   const [notifyEnabled, setNotifyEnabled] = useState(() =>
@@ -31,7 +21,6 @@ function Settings() {
   const [aiAlerts, setAiAlerts] = useState(() =>
     readFlag("equinex-alerts-ai")
   );
-  const [notificationsRestored, setNotificationsRestored] = useState(false);
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState("");
@@ -62,18 +51,13 @@ function Settings() {
     );
   };
 
-  const restoreNotifications = () => {
-    window.dispatchEvent(new Event("equinex-notifications-reset"));
-    setNotificationsRestored(true);
-    window.setTimeout(() => setNotificationsRestored(false), 2500);
-  };
-
   const handlePasswordSubmit = async (event) => {
     event.preventDefault();
     setPasswordSaved(false);
 
-    if (newPassword.length < 8) {
-      setPasswordError("New password must be at least 8 characters long.");
+    const passwordProblem = validatePassword(newPassword);
+    if (passwordProblem) {
+      setPasswordError(passwordProblem.replace("Password", "New password"));
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -97,11 +81,6 @@ function Settings() {
     setConfirmPassword("");
     setPasswordSaved(true);
     window.setTimeout(() => setPasswordSaved(false), 3000);
-  };
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login", { replace: true });
   };
 
   // One reusable row so every switch looks the same.
@@ -129,10 +108,7 @@ function Settings() {
     <main className="profile-page">
       <section className="profile-heading">
         <div>
-          <div className="profile-eyebrow">
-            <span className="profile-status-dot" />
-            WORKSPACE CONTROLS
-          </div>
+
           <h1>Settings</h1>
           <p>Control how Equinex looks, notifies you and protects your account.</p>
         </div>
@@ -141,34 +117,6 @@ function Settings() {
       <div className="profile-layout">
         {/* ---------- Left: appearance + notifications ---------- */}
         <section className="settings-card">
-          <div className="profile-section-heading">
-            <div>
-              <span className="profile-label">DISPLAY</span>
-              <h2>Appearance</h2>
-              <p>Choose how the workspace looks.</p>
-            </div>
-          </div>
-
-          {SwitchRow({
-            icon: "◐",
-            title: "Light interface",
-            text: lightMode ? "Light mode is enabled." : "Dark mode is enabled.",
-            checked: lightMode,
-            onChange: toggleTheme,
-            label: "Toggle light interface",
-          })}
-
-          {SwitchRow({
-            icon: "☰",
-            title: "Start with sidebar collapsed",
-            text: "Open Equinex with the compact icon-only sidebar.",
-            checked: startCollapsed,
-            onChange: toggleSidebarDefault,
-            label: "Start with sidebar collapsed",
-          })}
-
-          <div className="settings-divider" />
-
           <div className="profile-section-heading">
             <div>
               <span className="profile-label">ALERTS</span>
@@ -211,12 +159,6 @@ function Settings() {
             label: "Enable AI analysis updates",
           })}
 
-
-          {notificationsRestored && (
-            <div className="save-message" role="status" style={{ marginTop: 14 }}>
-              ✓ Sample notifications restored.
-            </div>
-          )}
         </section>
 
         {/* ---------- Right: security + session ---------- */}
@@ -288,22 +230,6 @@ function Settings() {
               </div>
             )}
           </form>
-
-          <div className="settings-divider" />
-
-          <div className="logout-section">
-            <div>
-              <strong>Log out</strong>
-              <p>Return to the Equinex entry page.</p>
-            </div>
-            <button
-              type="button"
-              className="logout-button"
-              onClick={handleLogout}
-            >
-              Log out ↗
-            </button>
-          </div>
         </section>
       </div>
     </main>
