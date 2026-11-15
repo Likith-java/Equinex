@@ -7,6 +7,7 @@ import noteRoutes from "./routes/notes.js";
 import newsRoutes from "./routes/news.js";
 import notificationRoutes from "./routes/notifications.js";
 import { startReminders } from "./jobs/reminders.js";
+import eventRoutes from "./routes/events.js";
 import dns from "dns";
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -20,6 +21,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/news", newsRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/events", eventRoutes);
 
 app.get("/", (req, res) => {
   res.send("Equinex backend is running");
