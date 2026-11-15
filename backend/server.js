@@ -4,6 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import authRoutes from "./routes/auth.js";
 import noteRoutes from "./routes/notes.js";
+import newsRoutes from "./routes/news.js";
 import dns from "dns";
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -15,6 +16,7 @@ app.use(express.json());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/notes", noteRoutes);
+app.use("/api/news", newsRoutes);
 
 app.get("/", (req, res) => {
   res.send("Equinex backend is running");
