@@ -3,10 +3,10 @@ import { Link, useNavigate } from "react-router-dom";
 import "./MarketCalendar.css";
 import useAsyncData from "../hooks/useAsyncData";
 import { getCalendarEvents } from "../services/marketApi";
-import { readUserJSON, writeUserJSON } from "../utils/auth";
+import { fetchNotes, createNote, updateNote, removeNote } from "../services/notesApi";
 import { toISODate } from "../utils/format";
 
-const NOTES_KEY = "equinex-calendar-notes";
+
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MAX_CHIPS = 3;
 
@@ -44,18 +44,20 @@ function MarketCalendar() {
     const [cursor, setCursor] = useState(() => new Date());
     const [dayModal, setDayModal] = useState(null); // ISO date whose day panel is open
     const [eventModal, setEventModal] = useState(null); // an event being viewed/edited
-    const [notes, setNotes] = useState(() => {
-        const saved = readUserJSON(NOTES_KEY, []);
-        return Array.isArray(saved) ? saved : [];
-    });
+    const [notes, setNotes] = useState([]);
 
     const [toast, setToast] = useState("");
+    const showToast = (message) => {
+    setToast(message);
+    window.setTimeout(() => setToast(""), 2200);
+};
 
     const { data: builtIn } = useAsyncData(getCalendarEvents, []);
 
     useEffect(() => {
-        writeUserJSON(NOTES_KEY, notes);
-    }, [notes]);
+    fetchNotes().then(setNotes).catch((err) => showToast(err.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
 
     // Close pop-ups with the Escape key.
     useEffect(() => {
@@ -112,19 +114,29 @@ function MarketCalendar() {
     };
 
     // ----- notes -----
-    const saveNote = (note) => {
-        setToast("Note saved");
-        window.setTimeout(() => setToast(""), 2200);
-        setNotes((current) => {
-            const exists = current.some((item) => item.id === note.id);
-            return exists
-                ? current.map((item) => (item.id === note.id ? note : item))
-                : [...current, note];
-        });
-    };
+    const saveNote = async (note) => {
+    try {
+        const exists = notes.some((item) => item.id === note.id);
+        const saved = exists ? await updateNote(note.id, note) : await createNote(note);
+        setNotes((current) =>
+            exists
+                ? current.map((item) => (item.id === saved.id ? saved : item))
+                : [...current, saved]
+        );
+        showToast("Note saved");
+    } catch (err) {
+        showToast(err.message);
+    }
+};
 
-    const deleteNote = (id) => setNotes((current) => current.filter((item) => item.id !== id));
-
+const deleteNote = async (id) => {
+    try {
+        await removeNote(id);
+        setNotes((current) => current.filter((item) => item.id !== id));
+    } catch (err) {
+        showToast(err.message);
+    }
+};
     return (
         <div className="gcal-page">
             <div className="gcal-heading">
