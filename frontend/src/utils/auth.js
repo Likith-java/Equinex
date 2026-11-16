@@ -134,25 +134,48 @@ export function logout() {
   notify();
 }
 
-// ----- profile / password (backend routes not built yet) ----------------------
-// For now this only updates the user saved in this browser's session.
-// Email, phone and username can never be changed here.
-export function updateCurrentUser(changes) {
-  const user = getCurrentUser();
-  if (!user) return { ok: false, error: "You are not logged in." };
 
-  // eslint-disable-next-line no-unused-vars
-  const { email: _email, phone: _phone, username: _username, ...allowed } = changes;
+export async function updateCurrentUser(changes) {
+  if (!getCurrentUser()) return { ok: false, error: "You are not logged in." };
 
-  const updated = { ...user, ...allowed };
-  const store = sessionStorage.getItem(USER_KEY) ? sessionStorage : localStorage;
-  store.setItem(USER_KEY, JSON.stringify(updated));
-  notify();
-  return { ok: true, user: updated };
+  try {
+    const res = await fetch(`${API_URL}/profile`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify(changes),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.message || "Could not save your profile." };
+
+    // Keep the saved session copy in sync with the database
+    const store = sessionStorage.getItem(USER_KEY) ? sessionStorage : localStorage;
+    store.setItem(USER_KEY, JSON.stringify(data.user));
+    notify();
+    return { ok: true, user: data.user };
+  } catch {
+    return { ok: false, error: "Cannot reach the server. Is the backend running?" };
+  }
 }
 
-export async function changePassword() {
-  return { ok: false, error: "Changing password is not available yet." };
+export async function changePassword(currentPassword, newPassword) {
+  try {
+    const res = await fetch(`${API_URL}/change-password`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { ok: false, error: data.message || "Could not update password." };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Cannot reach the server. Is the backend running?" };
+  }
 }
 
 // ----- per-user storage helpers -----------------------------------------------

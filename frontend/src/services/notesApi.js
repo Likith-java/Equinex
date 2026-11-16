@@ -1,4 +1,4 @@
-import { getToken } from "../utils/auth";
+import { getToken, logout } from "../utils/auth";
 
 const API = "http://localhost:5000/api/notes";
 
@@ -11,6 +11,7 @@ async function call(path = "", options = {}) {
     },
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) logout(); // expired session: AppLayout sends the user to /login
   if (!res.ok) throw new Error(data.message || "Request failed");
   return data;
 }

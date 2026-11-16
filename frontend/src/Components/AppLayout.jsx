@@ -16,42 +16,17 @@ import {
     UserIcon,
     LogoutIcon,
 } from "./SidebarIcons";
+import { AUTH_EVENT, getCurrentUser, logout } from "../utils/auth";
 import {
-    AUTH_EVENT,
-    getCurrentUser,
-    getFirstName,
-    logout,
-    readUserJSON,
-    writeUserJSON,
-} from "../utils/auth";
+    fetchNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+} from "../services/notificationsApi";
+import { timeAgo } from "../utils/format";
+
 import "../Dashboard.css";
 import "./AppLayout.css";
 import "./PageLayout.css";
-
-const NOTIFICATIONS_KEY = "equinex-notifications";
-const CALENDAR_NOTES_KEY = "equinex-calendar-notes";
-const REMINDERS_SENT_KEY = "equinex-reminders-sent";
-
-// Starter notification created for every new account.
-const getDefaultNotifications = () => [
-    {
-        id: 1,
-        title: `Welcome to Equinex, ${getFirstName(getCurrentUser())}`,
-        message: "Explore stock insights and AI analysis.",
-        time: "Just now",
-        read: false,
-        destination: "/dashboard",
-        detail: "Welcome to Equinex! Explore your dashboard for an overview of the stock market and your analysis tools.",
-    },
-];
-
-// Notifications are saved separately for every account.
-const loadNotifications = () => {
-    const saved = readUserJSON(NOTIFICATIONS_KEY, null);
-    // Only accept a real list.
-    if (Array.isArray(saved)) return saved;
-    return getDefaultNotifications();
-};
 
 // Guard: only logged-in users can see the app.
 function AppLayout() {
@@ -69,7 +44,21 @@ function AppShell() {
     );
 
     const [notificationsOpen, setNotificationsOpen] = useState(false);
-    const [notifications, setNotifications] = useState(loadNotifications);
+    const [notifications, setNotifications] = useState([]);
+
+    // Load this user's notifications from the backend.
+    const refreshNotifications = () =>
+        fetchNotifications()
+            .then((items) =>
+                setNotifications(
+                    items.map((n) => ({
+                        ...n,
+                        time: timeAgo(n.createdAt),
+                        detail: n.message,
+                    }))
+                )
+            )
+            .catch(() => {});
 
     // The account that is logged in right now (name shown in the navbar).
     const [user, setUser] = useState(getCurrentUser);
@@ -80,57 +69,12 @@ function AppShell() {
         () => localStorage.getItem("equinex-notifications-enabled") !== "false"
     );
 
+    // Load notifications from the backend, and check for new ones every 30 seconds.
     useEffect(() => {
-        writeUserJSON(NOTIFICATIONS_KEY, notifications);
-    }, [notifications]);
-
-    // Calendar notes that have a time become a notification when that time arrives.
-    // (Reminders are checked while Equinex is open in the browser.)
-    useEffect(() => {
-        const checkReminders = () => {
-            const notes = readUserJSON(CALENDAR_NOTES_KEY, []);
-            if (!Array.isArray(notes)) return;
-            const sentRaw = readUserJSON(REMINDERS_SENT_KEY, []);
-            const sent = Array.isArray(sentRaw) ? sentRaw : [];
-            const now = Date.now();
-            const newlySent = [];
-            const fresh = [];
-
-            notes.forEach((note) => {
-                if (!note.date || !note.time) return;
-                const stamp = `${note.id}|${note.date}|${note.time}`;
-                if (sent.includes(stamp)) return;
-
-                const due = new Date(`${note.date}T${note.time}`).getTime();
-                if (Number.isNaN(due) || due > now) return;
-
-                newlySent.push(stamp);
-                // Skip reminders that were already in the past when the note was made, or very old.
-                const created = new Date(note.createdAt || 0).getTime();
-                if (due < created || now - due > 24 * 60 * 60 * 1000) return;
-
-                fresh.push({
-                    id: `reminder-${stamp}`,
-                    title: `Reminder: ${note.title}`,
-                    message: note.details || "Your calendar reminder is due now.",
-                    time: "Just now",
-                    read: false,
-                    destination: "/market-calendar/full",
-                    detail: note.details || note.title,
-                });
-            });
-
-            if (newlySent.length) {
-                writeUserJSON(REMINDERS_SENT_KEY, [...sent, ...newlySent].slice(-300));
-            }
-            if (fresh.length) {
-                setNotifications((current) => [...fresh, ...current]);
-            }
-        };
-
-        checkReminders();
-        const timer = window.setInterval(checkReminders, 15000);
+        refreshNotifications();
+        const timer = window.setInterval(refreshNotifications, 30000);
         return () => window.clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Lock the browser window itself (the app scrolls inside the content area).
@@ -173,17 +117,19 @@ function AppShell() {
         (notification) => !notification.read
     ).length;
 
-
     const markAllAsRead = () => {
-        setNotifications([]);
+        setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+        markAllNotificationsRead().catch(() => {});
     };
 
-
-    // Opening a notification removes it from the list.
+    // Opening a notification marks it as read and goes to its page.
     const openNotification = (notification) => {
         setNotifications((current) =>
-            current.filter((item) => item.id !== notification.id)
+            current.map((item) =>
+                item.id === notification.id ? { ...item, read: true } : item
+            )
         );
+        markNotificationRead(notification.id).catch(() => {});
 
         localStorage.setItem(
             "equinex-selected-notification",
@@ -223,7 +169,7 @@ function AppShell() {
             );
         };
         const resetNotifications = () => {
-            setNotifications(getDefaultNotifications());
+            refreshNotifications();
         };
 
         window.addEventListener("equinex-theme-change", syncTheme);
