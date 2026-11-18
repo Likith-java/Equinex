@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import protobuf from "protobufjs";
+import * as protobuf from "protobufjs";
 import WebSocket, { WebSocketServer } from "ws";
 import { getInstrumentMaster, getMarketFeedAccessToken, getMarketFeedAuthorizationUrl } from "./upstoxService.js";
 
 const protoPath = fileURLToPath(new URL("../protos/MarketDataFeedV3.proto", import.meta.url));
-const root = protobuf.loadSync(protoPath, { keepCase: true });
+const { root } = protobuf.parse(readFileSync(protoPath, "utf8"), { keepCase: true });
 const FeedResponse = root.lookupType("com.upstox.marketdatafeederv3udapi.rpc.proto.FeedResponse");
 const clients = new Map();
 const tickets = new Map();

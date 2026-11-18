@@ -9,9 +9,11 @@ const transactionSchema = new mongoose.Schema({
   price: { type: Number, required: true, min: 0 },
   totalAmount: { type: Number, required: true, min: 0 },
   realizedProfitLoss: { type: Number, default: 0 },
+  idempotencyKey: { type: String, trim: true, maxlength: 100 },
   timestamp: { type: Date, default: Date.now, index: true },
 }, { timestamps: true });
 
 transactionSchema.index({ userId: 1, timestamp: -1 });
+transactionSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
 
 export default mongoose.model("Transaction", transactionSchema);

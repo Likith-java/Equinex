@@ -39,7 +39,25 @@ export const getStock = asyncRoute(async (req, res) => {
 });
 
 export const getQuotes = asyncRoute(async (req, res) => {
-  res.json(await getInstrumentQuotes(req.body?.instrumentKeys));
+  res.json(await getInstrumentQuotes(req.body?.instrumentKeys || String(req.query.instrumentKeys || "").split(",").filter(Boolean)));
+});
+
+export const getGainers = asyncRoute(async (_req, res) => {
+  const stocks = (await getPopularStocks()).filter((stock) => Number.isFinite(stock.changePercent) && stock.changePercent > 0).sort((a, b) => b.changePercent - a.changePercent);
+  res.json({ stocks });
+});
+
+export const getLosers = asyncRoute(async (_req, res) => {
+  const stocks = (await getPopularStocks()).filter((stock) => Number.isFinite(stock.changePercent) && stock.changePercent < 0).sort((a, b) => a.changePercent - b.changePercent);
+  res.json({ stocks });
+});
+
+export const getHistoryByInstrument = asyncRoute(async (req, res) => {
+  const period = String(req.query.period || "1D").toUpperCase();
+  if (!["1D", "1W", "1M", "3M", "6M", "1Y"].includes(period)) return res.status(400).json({ ok: false, message: "Period must be 1D, 1W, 1M, 3M, 6M, or 1Y." });
+  const instrumentKey = req.params.instrumentKey;
+  const instrument = await verifyPortfolioInstrument("", instrumentKey);
+  res.json(await getHistoricalCandles(instrument.trading_symbol, period, instrumentKey));
 });
 
 export const getStockHistory = asyncRoute(async (req, res) => {

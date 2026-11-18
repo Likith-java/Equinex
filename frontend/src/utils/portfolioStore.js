@@ -15,10 +15,22 @@ export async function getTransactions() {
   return Array.isArray(payload.transactions) ? payload.transactions : [];
 }
 
+export async function getPortfolioSummary() {
+  const payload = await apiRequest("/portfolio/summary", { auth: true });
+  return payload.summary || null;
+}
+
+export async function getPortfolioPerformance() {
+  const payload = await apiRequest("/portfolio/performance", { auth: true });
+  return payload;
+}
+
 export async function addHolding({ symbol, instrumentKey, quantity, price, transactionType = "BUY" }) {
+  const idempotencyKey = globalThis.crypto?.randomUUID?.() || `txn-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const payload = await apiRequest("/portfolio/transactions", {
     auth: true,
     method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ symbol, instrumentKey, quantity, price, transactionType }),
   });
   return payload;

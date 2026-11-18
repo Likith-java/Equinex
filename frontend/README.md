@@ -161,25 +161,30 @@ The frontend calls these endpoints on `VITE_API_BASE_URL`:
 |---|---|
 | `GET /api/market/status` | Upstox authorization status without credentials |
 | `GET /api/market/stocks` | Live quotes for featured instruments |
-| `GET /api/market/stocks/search?q=` | Search current instruments and live quotes |
+| `GET /api/market/stocks/search?q=` or `/api/market/search?q=` | Search current instruments and live quotes |
+| `GET /api/market/quotes?instrumentKeys=` / `POST /api/market/quotes` | Quotes for verified instrument keys |
+| `GET /api/market/gainers` / `GET /api/market/losers` | Featured instruments sorted by live daily change |
 | `GET /api/market/stocks/:symbol` | One live quote |
 | `GET /api/market/stocks/:symbol/history?period=` | Historical candles (`1D`, `1W`, `1M`, `3M`, `6M`, `1Y`) |
+| `GET /api/market/history/:instrumentKey?period=` | Historical candles by verified instrument key |
 | `GET /api/market/indices` | NIFTY 50, SENSEX, BANK NIFTY matched against the daily instrument master |
 | `GET /api/market/upstox/auth-url` | Authenticated OAuth start URL |
 | `GET /api/market/upstox/callback` | OAuth code exchange callback |
 | `POST /api/market/stream-ticket` | Authenticated, one-use WebSocket ticket |
 | `GET /api/portfolio/holdings` | Authenticated user's MongoDB holdings |
+| `GET /api/portfolio/summary` | Authenticated portfolio value, daily, realized, and unrealized P/L |
+| `GET /api/portfolio/allocation` | Authenticated allocation from current quotes |
+| `GET /api/portfolio/performance` | One-year portfolio history from transactions and market candles |
 | `GET /api/portfolio/transactions` | Authenticated user's recent MongoDB transactions |
-| `POST /api/portfolio/transactions` | Record a BUY or SELL, update holding and realized P/L |
+| `POST /api/portfolio/transactions`, `/buy`, `/sell` | Record a transaction and update weighted-average cost and realized P/L |
+
+Portfolio requests use the existing JWT and ignore any frontend-supplied user ID. Provide an `Idempotency-Key` header on transaction writes to make retries safe. Mongo replica sets use native sessions; standalone MongoDB deployments use a per-process serialized fallback with rollback, so use a replica set for multi-instance deployments.
 
 Response shapes:
 
 ```text
 Stock          { symbol, company, exchange, instrumentKey, price, prevClose, change,
                  changePercent, open, high, low, volume, asOf }
-
-Analysis       { trend: "BUY" | "HOLD" | "SELL", confidence: 0-100,
-                 risk: "Low" | "Medium" | "High", insight }
 
 Index          { name, value, prevClose, change, changePercent, description,
                  trend: [numbers], asOf?: ISO timestamp }

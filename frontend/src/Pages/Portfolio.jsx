@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import "./Portfolio.css";
 import useAsyncData from "../hooks/useAsyncData";
 import { getAnalysis, getStocks, searchStocks } from "../services/marketApi";
-import { addHolding, getHoldings, getTransactions } from "../utils/portfolioStore";
+import { addHolding, getHoldings, getPortfolioPerformance, getPortfolioSummary, getTransactions } from "../utils/portfolioStore";
 import { getCurrentUser, getFirstName } from "../utils/auth";
 import { changeClass, formatINR, formatPercent } from "../utils/format";
+
+const ChartAnimation = lazy(() => import("../Components/ChartAnimation.jsx"));
 
 // ----- personalisation helpers ----------------------------------------------
 
@@ -35,6 +38,8 @@ function Portfolio() {
 
   const [savedHoldings, setSavedHoldings] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [portfolioSummary, setPortfolioSummary] = useState(null);
+  const [performance, setPerformance] = useState([]);
   const [holdingsLoading, setHoldingsLoading] = useState(true);
   const [transactionBusy, setTransactionBusy] = useState(false);
   const [instrumentQuery, setInstrumentQuery] = useState("");
@@ -46,9 +51,14 @@ function Portfolio() {
   const refreshPortfolio = useCallback(async () => {
     setHoldingsLoading(true);
     try {
-      const [nextHoldings, nextTransactions] = await Promise.all([getHoldings(), getTransactions()]);
+      const [nextHoldings, nextTransactions, nextSummary, nextPerformance] = await Promise.all([
+        getHoldings(), getTransactions(), getPortfolioSummary().catch(() => null),
+        getPortfolioPerformance().then((result) => result.points || []).catch(() => []),
+      ]);
       setSavedHoldings(nextHoldings);
       setTransactions(nextTransactions);
+      setPortfolioSummary(nextSummary);
+      setPerformance(nextPerformance);
     } catch (error) {
       setFormError(error.message);
     } finally {
@@ -87,12 +97,15 @@ function Portfolio() {
     ...holdings.map((holding) => holding.marketData || { symbol: holding.symbol, company: holding.symbol, instrumentKey: holding.instrumentKey }),
   ].filter((stock) => stock?.instrumentKey).map((stock) => [stock.instrumentKey, stock])).values()], [holdings, instrumentResults, stocks]);
 
-  const totalInvested = holdings.reduce((t, s) => t + s.quantity * s.avgPrice, 0);
+  const totalInvested = portfolioSummary?.totalInvested ?? holdings.reduce((t, s) => t + s.quantity * s.avgPrice, 0);
   const hasCurrentPrices = holdings.every((holding) => Number.isFinite(holding.currentPrice));
   const pricedValue = holdings.filter((holding) => Number.isFinite(holding.currentPrice)).reduce((sum, holding) => sum + holding.quantity * holding.currentPrice, 0);
-  const currentValue = hasCurrentPrices ? holdings.reduce((t, s) => t + s.quantity * s.currentPrice, 0) : null;
-  const totalPnL = currentValue === null ? null : currentValue - totalInvested;
-  const pnlPercentage = totalInvested > 0 && totalPnL !== null ? (totalPnL / totalInvested) * 100 : null;
+  const currentValue = portfolioSummary?.currentValue ?? (hasCurrentPrices ? holdings.reduce((t, s) => t + s.quantity * s.currentPrice, 0) : null);
+  const realizedPnL = portfolioSummary?.realizedProfitLoss ?? transactions.reduce((sum, transaction) => sum + (transaction.realizedProfitLoss || 0), 0);
+  const unrealizedPnL = portfolioSummary?.unrealizedProfitLoss ?? (currentValue === null ? null : currentValue - totalInvested);
+  const totalPnL = portfolioSummary?.totalProfitLoss ?? (unrealizedPnL === null ? null : realizedPnL + unrealizedPnL);
+  const pnlPercentage = portfolioSummary?.returnPercent ?? (totalInvested > 0 && totalPnL !== null ? (totalPnL / totalInvested) * 100 : null);
+  const todayPnL = portfolioSummary?.todayProfitLoss ?? null;
 
   // ----- add / remove ------------------------------------------------------
 
@@ -231,6 +244,21 @@ function Portfolio() {
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Current Value</span>
           <strong>{currentValue === null ? "Unavailable" : formatINR(currentValue)}</strong>
+        </motion.div>
+
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
+          <span>Unrealized P&amp;L</span>
+          <strong className={unrealizedPnL === null ? "" : changeClass(unrealizedPnL)}>{unrealizedPnL === null ? "Unavailable" : `${unrealizedPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(unrealizedPnL))}`}</strong>
+        </motion.div>
+
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
+          <span>Realized P&amp;L</span>
+          <strong className={changeClass(realizedPnL)}>{`${realizedPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(realizedPnL))}`}</strong>
+        </motion.div>
+
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
+          <span>Today's P&amp;L</span>
+          <strong className={todayPnL === null ? "" : changeClass(todayPnL)}>{todayPnL === null ? "Unavailable" : `${todayPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(todayPnL))}`}</strong>
         </motion.div>
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
@@ -391,6 +419,21 @@ function Portfolio() {
         })}
         </AnimatePresence>
       </div>
+
+      <section className="portfolio-insight-card portfolio-performance">
+        <h3>Portfolio performance</h3>
+        {performance.some((point) => Number.isFinite(point.value)) ? (
+          <Suspense fallback={<p>Loading portfolio chart…</p>}>
+            <ChartAnimation
+              labels={performance.filter((point) => Number.isFinite(point.value)).map((point) => point.date)}
+              values={performance.filter((point) => Number.isFinite(point.value)).map((point) => point.value)}
+              positive={(performance.filter((point) => Number.isFinite(point.value)).at(-1)?.value || 0) >= (performance.filter((point) => Number.isFinite(point.value))[0]?.value || 0)}
+              period="1Y"
+              ariaLabel="Portfolio value over the last year, calculated from transaction history and historical market candles"
+            />
+          </Suspense>
+        ) : <p>Historical portfolio performance is unavailable until both transaction history and market candles are available.</p>}
+      </section>
 
       <section className="portfolio-transactions">
         <h2 className="portfolio-section-title">Recent transactions</h2>

@@ -50,6 +50,10 @@ export function getUpstoxStatus() {
     tokenExpired: tokenRejected,
     message: connected
       ? "Market data is connected to Upstox."
+      : tokenRejected
+        ? authorizationConfigured
+          ? "The Upstox access token was rejected or expired. Reconnect Upstox to continue."
+          : "The Upstox access token was rejected or expired. Configure OAuth credentials, then reconnect."
       : authorizationConfigured
         ? "Connect Upstox to load live market data. Access tokens expire daily."
         : "Configure the Upstox client ID, client secret, and redirect URI in backend/.env.",
