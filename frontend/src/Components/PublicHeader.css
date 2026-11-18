@@ -1,0 +1,309 @@
+.public-header {
+  position: relative;
+  z-index: 20;
+  width: min(1200px, calc(100% - 64px));
+  margin: 0 auto;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.13);
+}
+
+.public-header-inner {
+  position: relative;
+  min-height: 82px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.public-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-self: start;
+}
+
+.public-brand .equinex-logo {
+  gap: 9px;
+}
+
+.public-brand .equinex-logo img {
+  width: 34px;
+  height: 34px;
+}
+
+.public-brand .equinex-wordmark {
+  font-size: 15px;
+  letter-spacing: 3px;
+}
+
+.public-brand .equinex-tagline {
+  display: block;
+  margin-top: 5px;
+  color: #788da0;
+  font-size: 6px;
+  letter-spacing: 1.15px;
+}
+
+.public-navigation-panel,
+.public-navigation,
+.public-navigation-actions {
+  display: flex;
+  align-items: center;
+}
+
+.public-navigation-panel {
+  display: contents;
+}
+
+.public-navigation {
+  gap: clamp(18px, 2.7vw, 36px);
+  justify-self: center;
+}
+
+.public-nav-link,
+.public-login-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a7b5c3;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.public-nav-link::after,
+.public-login-link::after {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #398bff, #00d4ff);
+  content: "";
+  transition: transform 220ms ease;
+}
+
+.public-nav-link:hover,
+.public-login-link:hover,
+.public-nav-link.is-active,
+.public-more.is-active > .public-nav-link {
+  color: #f8fafc;
+}
+
+.public-nav-link:hover::after,
+.public-nav-link.is-active::after,
+.public-more.is-active > .public-nav-link::after,
+.public-login-link:hover::after {
+  transform: scaleX(1);
+}
+
+.public-navigation-actions {
+  flex: 0 0 auto;
+  gap: 21px;
+  justify-self: end;
+}
+
+.public-create-account {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15px;
+  border: 1px solid rgba(57, 139, 255, 0.42);
+  border-radius: 8px;
+  background: linear-gradient(120deg, #2563eb, #398bff);
+  box-shadow: 0 7px 22px rgba(37, 99, 235, 0.18);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: border-color 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.public-create-account:hover {
+  border-color: rgba(0, 212, 255, 0.65);
+  box-shadow: 0 9px 26px rgba(37, 99, 235, 0.32), 0 0 18px rgba(57, 139, 255, 0.18);
+  filter: brightness(1.08);
+}
+
+.public-menu-toggle {
+  display: none;
+}
+
+.public-header a:focus-visible,
+.public-header button:focus-visible {
+  outline: 2px solid #00d4ff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 860px) {
+  .public-header {
+    width: calc(100% - 40px);
+  }
+
+  .public-header-inner {
+    min-height: 74px;
+  }
+
+  .public-navigation {
+    gap: 13px;
+  }
+
+  .public-navigation-actions {
+    gap: 12px;
+  }
+
+  .public-nav-link,
+  .public-login-link {
+    font-size: 10px;
+  }
+
+  .public-create-account {
+    padding: 0 11px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 700px) {
+  .public-header {
+    width: calc(100% - 36px);
+  }
+
+  .public-header-inner {
+    display: flex;
+    justify-content: space-between;
+    min-height: 72px;
+  }
+
+  .public-brand .equinex-tagline {
+    display: none;
+  }
+
+  .public-menu-toggle {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+    border: 1px solid rgba(148, 163, 184, 0.17);
+    border-radius: 9px;
+    background: rgba(13, 27, 42, 0.8);
+    cursor: pointer;
+  }
+
+  .public-menu-toggle span {
+    width: 16px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: #d7e3ed;
+    transition: transform 180ms ease, opacity 180ms ease;
+  }
+
+  .public-menu-toggle[aria-expanded="true"] span:first-child {
+    transform: translateY(6.5px) rotate(45deg);
+  }
+
+  .public-menu-toggle[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .public-menu-toggle[aria-expanded="true"] span:last-child {
+    transform: translateY(-6.5px) rotate(-45deg);
+  }
+
+  .public-navigation-panel {
+    position: absolute;
+    top: calc(100% + 1px);
+    right: 0;
+    left: 0;
+    display: none;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 0 0 14px 14px;
+    background: rgba(7, 17, 31, 0.98);
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(18px);
+  }
+
+  .public-navigation-panel.is-open {
+    display: flex;
+    animation: public-nav-enter 180ms ease both;
+  }
+
+  .public-navigation {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .public-nav-link {
+    width: 100%;
+    min-height: 43px;
+    font-size: 12px;
+  }
+
+  .public-nav-link::after {
+    right: auto;
+    bottom: 5px;
+    width: 30px;
+  }
+
+  .public-navigation-actions {
+    justify-content: flex-start;
+    gap: 18px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.13);
+  }
+
+  .public-login-link {
+    min-height: 39px;
+    font-size: 12px;
+  }
+
+  .public-create-account {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 11px;
+  }
+}
+
+.landing-shell > .public-header {
+  width: 100%;
+}
+
+@keyframes public-nav-enter {
+  from {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-header *,
+  .public-header *::before,
+  .public-header *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

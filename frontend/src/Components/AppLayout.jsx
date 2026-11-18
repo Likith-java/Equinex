@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { NavLink, Link, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import {
     DashboardIcon,
@@ -18,6 +18,17 @@ import {
 } from "./SidebarIcons";
 import { AUTH_EVENT, getCurrentUser, logout } from "../utils/auth";
 import {
+    AUTH_EVENT,
+    getCurrentUser,
+    getFirstName,
+    getToken,
+    logout,
+    fetchUserProfile,
+    readUserJSON,
+    writeUserJSON,
+} from "../utils/auth";
+import MarketScene from "./MarketScene";
+import PageTransition from "./PageTransition";
     fetchNotifications,
     markNotificationRead,
     markAllNotificationsRead,
@@ -30,7 +41,38 @@ import "./PageLayout.css";
 
 // Guard: only logged-in users can see the app.
 function AppLayout() {
-    if (!getCurrentUser()) return <Navigate to="/login" replace />;
+    const location = useLocation();
+    const [authStatus, setAuthStatus] = useState(() => getToken() ? "checking" : "signed-out");
+
+    useEffect(() => {
+        let active = true;
+        if (!getToken()) return () => { active = false; };
+        fetchUserProfile().then((result) => {
+            if (active) setAuthStatus(result.ok ? "signed-in" : "signed-out");
+        }).catch(() => {
+            if (active) setAuthStatus("signed-out");
+        });
+        return () => { active = false; };
+    }, []);
+
+    if (authStatus === "checking") {
+        return <div className="auth-session-check" role="status">Checking your session…</div>;
+    }
+    if (authStatus !== "signed-in" || !getCurrentUser()) {
+        return (
+            <Navigate
+                to="/login"
+                replace
+                state={{
+                    from: {
+                        pathname: location.pathname,
+                        search: location.search,
+                        hash: location.hash,
+                    },
+                }}
+            />
+        );
+    }
     return <AppShell />;
 }
 
@@ -39,11 +81,16 @@ function AppShell() {
         () => localStorage.getItem("equinex-sidebar-default") !== "collapsed"
     );
     const navigate = useNavigate();
+    const location = useLocation();
+    const [candlestick3DActive, setCandlestick3DActive] = useState(false);
+    const [aiAnalysisStage, setAiAnalysisStage] = useState(-1);
     const [lightMode, setLightMode] = useState(
         () => localStorage.getItem("equinex-theme") === "light"
     );
 
     const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [notifications, setNotifications] = useState(loadNotifications);
     const [notifications, setNotifications] = useState([]);
 
     // Load this user's notifications from the backend.
@@ -62,7 +109,9 @@ function AppShell() {
 
     // The account that is logged in right now (name shown in the navbar).
     const [user, setUser] = useState(getCurrentUser);
-    const profileName = user?.fullName || "";
+    const profileName =
+        String(user?.fullName || user?.username || user?.email || "Account").trim() || "Account";
+    const profileInitial = profileName.charAt(0).toUpperCase();
 
     // In-app notification switch (edited on the Settings page).
     const [notificationsEnabled, setNotificationsEnabled] = useState(
@@ -71,6 +120,72 @@ function AppShell() {
 
     // Load notifications from the backend, and check for new ones every 30 seconds.
     useEffect(() => {
+        writeUserJSON(NOTIFICATIONS_KEY, notifications);
+    }, [notifications]);
+
+    useEffect(() => {
+        setMobileMenuOpen(false);
+    }, [location.pathname]);
+
+    useEffect(() => {
+        if (!mobileMenuOpen) return undefined;
+        const closeOnEscape = (event) => {
+            if (event.key === "Escape") setMobileMenuOpen(false);
+        };
+        document.addEventListener("keydown", closeOnEscape);
+        document.body.classList.add("mobile-menu-open");
+        return () => {
+            document.removeEventListener("keydown", closeOnEscape);
+            document.body.classList.remove("mobile-menu-open");
+        };
+    }, [mobileMenuOpen]);
+
+    // Calendar notes that have a time become a notification when that time arrives.
+    // (Reminders are checked while Equinex is open in the browser.)
+    useEffect(() => {
+        const checkReminders = () => {
+            const notes = readUserJSON(CALENDAR_NOTES_KEY, []);
+            if (!Array.isArray(notes)) return;
+            const sentRaw = readUserJSON(REMINDERS_SENT_KEY, []);
+            const sent = Array.isArray(sentRaw) ? sentRaw : [];
+            const now = Date.now();
+            const newlySent = [];
+            const fresh = [];
+
+            notes.forEach((note) => {
+                if (!note.date || !note.time) return;
+                const stamp = `${note.id}|${note.date}|${note.time}`;
+                if (sent.includes(stamp)) return;
+
+                const due = new Date(`${note.date}T${note.time}`).getTime();
+                if (Number.isNaN(due) || due > now) return;
+
+                newlySent.push(stamp);
+                // Skip reminders that were already in the past when the note was made, or very old.
+                const created = new Date(note.createdAt || 0).getTime();
+                if (due < created || now - due > 24 * 60 * 60 * 1000) return;
+
+                fresh.push({
+                    id: `reminder-${stamp}`,
+                    title: `Reminder: ${note.title}`,
+                    message: note.details || "Your calendar reminder is due now.",
+                    time: "Just now",
+                    read: false,
+                    destination: "/market-calendar/full",
+                    detail: note.details || note.title,
+                });
+            });
+
+            if (newlySent.length) {
+                writeUserJSON(REMINDERS_SENT_KEY, [...sent, ...newlySent].slice(-300));
+            }
+            if (fresh.length) {
+                setNotifications((current) => [...fresh, ...current]);
+            }
+        };
+
+        checkReminders();
+        const timer = window.setInterval(checkReminders, 15000);
         refreshNotifications();
         const timer = window.setInterval(refreshNotifications, 30000);
         return () => window.clearInterval(timer);
@@ -99,10 +214,10 @@ function AppShell() {
             if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
         };
         const onKey = (event) => event.key === "Escape" && setMenuOpen(false);
-        document.addEventListener("mousedown", onClick);
+        document.addEventListener("pointerdown", onClick);
         document.addEventListener("keydown", onKey);
         return () => {
-            document.removeEventListener("mousedown", onClick);
+            document.removeEventListener("pointerdown", onClick);
             document.removeEventListener("keydown", onKey);
         };
     }, [menuOpen]);
@@ -228,9 +343,28 @@ function AppShell() {
     return (
         <div
             className={`dashboard app-layout ${sidebarOpen ? "" : "sidebar-collapsed"
+                } ${mobileMenuOpen ? "mobile-nav-open" : ""
                 } ${lightMode ? "theme-light" : "theme-dark"}`}
         >
+            {!candlestick3DActive && (
+                <MarketScene
+                    mode={location.pathname === "/ai-analyzer" ? "ai" : "market"}
+                    analysisStage={aiAnalysisStage}
+                />
+            )}
             <header className="dashboard-navbar">
+                <button
+                    type="button"
+                    className="mobile-menu-toggle"
+                    onClick={() => setMobileMenuOpen((open) => !open)}
+                    aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                    aria-expanded={mobileMenuOpen}
+                    aria-controls="app-navigation"
+                >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        {mobileMenuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+                    </svg>
+                </button>
                 <Link
                     to="/dashboard"
                     className="app-layout-logo navbar-brand"
@@ -320,7 +454,7 @@ function AppShell() {
                     )}
                 </div>
 
-                {/* Profile: avatar circle only, opens a small menu */}
+                {/* Profile menu: account identity, profile access and sign-out. */}
                 <div className="profile-menu" ref={menuRef}>
                     <button
                         type="button"
@@ -328,15 +462,32 @@ function AppShell() {
                         onClick={() => setMenuOpen((open) => !open)}
                         aria-haspopup="menu"
                         aria-expanded={menuOpen}
-                        aria-label="Account menu"
+                        aria-controls="profile-menu-panel"
+                        aria-label={`Account menu for ${profileName}`}
                     >
                         <span className="profile-avatar">
-                            {profileName.trim().charAt(0).toUpperCase() || "?"}
+                            {profileInitial}
                         </span>
+                        <span className="profile-menu-trigger-name">{profileName}</span>
                     </button>
 
                     {menuOpen && (
-                        <div className="profile-menu-panel" role="menu">
+                        <div
+                            className="profile-menu-panel"
+                            id="profile-menu-panel"
+                            role="menu"
+                            aria-label="Account options"
+                        >
+                            <div className="profile-menu-summary">
+                                <span className="profile-menu-summary-avatar" aria-hidden="true">
+                                    {profileInitial}
+                                </span>
+                                <span className="profile-menu-summary-copy">
+                                    <strong>{profileName}</strong>
+                                    {user?.email && <small>{user.email}</small>}
+                                </span>
+                            </div>
+                            <div className="profile-menu-divider" />
                             <button
                                 type="button"
                                 role="menuitem"
@@ -347,7 +498,7 @@ function AppShell() {
                                 }}
                             >
                                 <span className="profile-menu-icon"><UserIcon /></span>
-                                <span>View my profile</span>
+                                <span>View Profile</span>
                             </button>
 
                             <div className="profile-menu-divider" />
@@ -359,15 +510,23 @@ function AppShell() {
                                 onClick={handleLogout}
                             >
                                 <span className="profile-menu-icon"><LogoutIcon /></span>
-                                <span>Log out</span>
+                                <span>Logout</span>
                             </button>
                         </div>
                     )}
                 </div>
             </header>
 
+            <button
+                type="button"
+                className="mobile-nav-backdrop"
+                aria-label="Close navigation menu"
+                tabIndex={mobileMenuOpen ? 0 : -1}
+                onClick={() => setMobileMenuOpen(false)}
+            />
+
             <div className="dashboard-body">
-                <aside className="dashboard-dashboard-sidebar">
+                <aside className="dashboard-dashboard-sidebar" id="app-navigation" aria-label="Main navigation">
                     {/* Collapse button - left side of the sidebar */}
                     <button
                         type="button"
@@ -398,6 +557,7 @@ function AppShell() {
                                 to={to}
                                 end={end}
                                 title={label}
+                                onClick={() => setMobileMenuOpen(false)}
                             >
                                 <span
                                     className={`sidebar-nav-icon nav-tone-${tone}`}
@@ -413,7 +573,7 @@ function AppShell() {
 
                     {/* Settings - pinned to the very bottom */}
                     <div className="dashboard-dashboard-sidebar-bottom">
-                        <NavLink to="/settings" title="Settings">
+                        <NavLink to="/settings" title="Settings" onClick={() => setMobileMenuOpen(false)}>
                             <span className="sidebar-nav-icon nav-tone-settings">
                                 <SettingsIcon />
                             </span>
@@ -425,16 +585,20 @@ function AppShell() {
                 </aside>
 
                 <main className="dashboard-content app-layout-content">
-                    <div className="page-container">
-                        <Outlet
-                            context={{
-                                notifications,
-                                markAllAsRead,
-                                openNotification,
-                                user,
-                            }}
-                        />
-                    </div>
+                    <PageTransition>
+                        <div className="page-container">
+                            <Outlet
+                                context={{
+                                    notifications,
+                                    markAllAsRead,
+                                    openNotification,
+                                    setCandlestick3DActive,
+                                    setAiAnalysisStage,
+                                    user,
+                                }}
+                            />
+                        </div>
+                    </PageTransition>
                 </main>
             </div>
         </div>

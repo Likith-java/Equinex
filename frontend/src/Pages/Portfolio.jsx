@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import "./Portfolio.css";
 import useAsyncData from "../hooks/useAsyncData";
@@ -14,6 +15,7 @@ const RISK_SCORE = { Low: 1, Medium: 2, High: 3 };
 const riskLabel = (score) => (score < 1.34 ? "Low" : score < 2.34 ? "Medium" : "High");
 
 function Portfolio() {
+  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const user = getCurrentUser();
   const firstName = getFirstName(user);
@@ -97,6 +99,15 @@ function Portfolio() {
     returnPercent:
       holding.avgPrice > 0 ? ((holding.currentPrice - holding.avgPrice) / holding.avgPrice) * 100 : 0,
   }));
+  const allocations = Object.values(
+    withShare.reduce((sectors, holding) => {
+      const sector = holding.sector || "Other";
+      sectors[sector] = sectors[sector] || { name: sector, value: 0, share: 0 };
+      sectors[sector].value += holding.value;
+      sectors[sector].share += holding.share;
+      return sectors;
+    }, {})
+  ).sort((a, b) => b.value - a.value);
 
   // Overall portfolio risk is calculated from the AI risk labels of current holdings.
   let portfolioRisk = null;
@@ -153,28 +164,28 @@ function Portfolio() {
       </div>
 
       <div className="portfolio-summary">
-        <div className="portfolio-card">
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Total Invested</span>
           <strong>{formatINR(totalInvested)}</strong>
-        </div>
+        </motion.div>
 
-        <div className="portfolio-card">
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Current Value</span>
           <strong>{formatINR(currentValue)}</strong>
-        </div>
+        </motion.div>
 
-        <div className="portfolio-card">
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Total P&amp;L</span>
           <strong className={changeClass(totalPnL)}>
             {totalPnL >= 0 ? "+" : "-"}
             {formatINR(Math.abs(totalPnL))}
           </strong>
-        </div>
+        </motion.div>
 
-        <div className="portfolio-card">
+        <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Returns</span>
           <strong className={changeClass(pnlPercentage)}>{formatPercent(pnlPercentage)}</strong>
-        </div>
+        </motion.div>
       </div>
 
       <div className="portfolio-section-row">
@@ -264,13 +275,22 @@ function Portfolio() {
           </p>
         )}
 
+        <AnimatePresence initial={false}>
         {holdings.map((stock) => {
           const invested = stock.quantity * stock.avgPrice;
           const pnl = stock.quantity * stock.currentPrice - invested;
           const pnlPercent = (pnl / invested) * 100;
 
           return (
-            <div className="holding-row" key={stock.name}>
+            <motion.div
+              className="holding-row"
+              key={stock.name}
+              layout
+              initial={{ opacity: 0, x: reduceMotion ? 0 : 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: reduceMotion ? 0 : -10 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            >
               <div className="holding-stock">
                 <strong>{stock.name}</strong>
                 <span>{stock.company}</span>
@@ -298,14 +318,46 @@ function Portfolio() {
               >
                 ✕
               </button>
-            </div>
+            </motion.div>
           );
         })}
+        </AnimatePresence>
       </div>
 
       <h2 className="portfolio-section-title">Personalised for {firstName}</h2>
 
       <div className="portfolio-insights">
+        <div className="portfolio-insight-card">
+          <h3>Investment allocation</h3>
+          {allocations.length ? (
+            <div className="portfolio-sector-list">
+              {allocations.map((allocation) => (
+                <div key={allocation.name}>
+                  <div className="portfolio-sector-label">
+                    <span>{allocation.name}</span>
+                    <span>{allocation.share.toFixed(1)}%</span>
+                  </div>
+                  <div
+                    className="portfolio-sector-track"
+                    role="img"
+                    aria-label={`${allocation.name}: ${allocation.share.toFixed(1)}% of portfolio`}
+                  >
+                    <motion.div
+                      className="portfolio-sector-fill"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.5 }}
+                      style={{ width: `${allocation.share}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>Add holdings to see your sector allocation.</p>
+          )}
+        </div>
+
         <div className="portfolio-insight-card">
           <h3>Portfolio risk</h3>
           {hasHoldings && portfolioRisk ? (

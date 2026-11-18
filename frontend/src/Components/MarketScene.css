@@ -1,0 +1,64 @@
+.market-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.52;
+}
+
+.market-scene-ai {
+  inset: auto 28px auto auto;
+  top: 100px;
+  width: min(52vw, 720px);
+  height: 340px;
+  opacity: 0.92;
+}
+
+.market-scene-auth {
+  opacity: 0.34;
+}
+
+.market-scene canvas,
+.market-scene-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.market-scene-fallback {
+  background:
+    radial-gradient(ellipse at 74% 32%, rgba(37, 99, 235, 0.12), transparent 34%),
+    radial-gradient(ellipse at 28% 78%, rgba(0, 212, 255, 0.06), transparent 32%);
+}
+
+.market-scene-auth .market-scene-fallback {
+  background:
+    radial-gradient(ellipse at 72% 38%, rgba(43, 140, 255, 0.14), transparent 32%),
+    radial-gradient(ellipse at 32% 75%, rgba(0, 212, 255, 0.08), transparent 36%),
+    #07111f;
+}
+
+@media (max-width: 700px) {
+  .market-scene {
+    opacity: 0.28;
+  }
+
+  .market-scene-ai {
+    inset: auto 0 auto auto;
+    top: 86px;
+    width: 100%;
+    height: 280px;
+    opacity: 0.58;
+  }
+
+  .market-scene-auth {
+    opacity: 0.24;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-scene {
+    opacity: 0.2;
+  }
+}

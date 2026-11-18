@@ -5,6 +5,10 @@ import { useLocation } from "react-router-dom";
 const TITLES = {
   "/": "Login",
   "/login": "Login",
+  "/about": "About",
+  "/collaboration": "Collaboration",
+  "/collaborators": "Collaboration",
+  "/more": "More | Equinex",
   "/signup": "Sign up",
   "/dashboard": "Dashboard",
   "/markets": "Markets",

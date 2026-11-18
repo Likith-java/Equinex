@@ -12,12 +12,12 @@ body,
 }
 
 html {
-  background: #071522;
+  background: #07111f;
 }
 
 body {
-  background: #071522;
-  color: white;
+  background: #07111f;
+  color: #f8fafc;
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -33,6 +33,17 @@ button {
 a {
   text-decoration: none;
   color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Global page animation */

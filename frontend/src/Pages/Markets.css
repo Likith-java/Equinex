@@ -103,7 +103,7 @@
   color: #ff5c70;
 }
 
-.stock-row button {
+.markets-page .stock-row button {
   background: transparent;
   border: 1px solid #2b8cff;
   color: #2b8cff;
@@ -111,7 +111,7 @@
   border-radius: 6px;
 }
 
-.stock-row button:hover {
+.markets-page .stock-row button:hover {
   background: #2b8cff;
   color: white;
   box-shadow: 0 0 15px rgba(43, 140, 255, 0.25);
@@ -143,6 +143,7 @@
 }
 
 .index-card {
+  width: 100%;
   background: #0d2133;
   border: 1px solid #1d405c;
   border-radius: 12px;
@@ -150,6 +151,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .index-card:hover {

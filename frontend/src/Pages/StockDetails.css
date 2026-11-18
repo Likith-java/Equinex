@@ -108,6 +108,37 @@
   position: relative;
 }
 
+.chart-overlay-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 13px;
+  margin: 0 0 8px;
+  color: #8fa9c2;
+  font-size: 10px;
+}
+
+.chart-overlay-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-overlay-legend i {
+  width: 14px;
+  border-top: 2px solid var(--overlay-color);
+}
+
+.real-chart[aria-label="Loading chart"] {
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent, rgba(57, 139, 255, 0.08), transparent);
+  background-size: 200% 100%;
+  animation: chart-loading-sheen 1.4s ease-in-out infinite;
+}
+
+@keyframes chart-loading-sheen {
+  to { background-position: -200% 0; }
+}
+
 .section-title {
   margin-bottom: 18px;
 }
@@ -592,3 +623,115 @@
 .stock-details .medium-risk { color: #fbbf24; }
 .stock-details .low-risk { color: #39c894; }
 .stock-details a { color: #61aef0; }
+
+.chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.chart-toolbar .chart-tabs {
+  margin-bottom: 0;
+}
+
+.chart-view-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #23445f;
+  border-radius: 8px;
+  background: rgba(7, 21, 34, 0.6);
+}
+
+.chart-view-toggle button {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #8fa9c2;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.chart-view-toggle button.active {
+  background: #1d5e9e;
+  color: #ffffff;
+}
+
+.app-layout.theme-light .stock-details .chart-view-toggle {
+  border-color: #d3deeb;
+  background: #f3f6fb;
+}
+
+.app-layout.theme-light .stock-details .chart-view-toggle button {
+  color: #475569;
+}
+
+.app-layout.theme-light .stock-details .chart-view-toggle button.active {
+  background: #2b8cff;
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .chart-toolbar {
+    align-items: flex-start;
+  }
+
+  .chart-toolbar .chart-tabs {
+    max-width: 100%;
+  }
+
+  .chart-view-toggle {
+    max-width: 100%;
+  }
+}
+
+.stock-chart-tabs {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #1d405c;
+}
+
+.stock-chart-tabs button {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #8fa9c2;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stock-chart-tabs button:hover,
+.stock-chart-tabs button.active {
+  border-color: #2b8cff;
+  background: rgba(43, 140, 255, 0.12);
+  color: #ffffff;
+}
+
+.app-layout.theme-light .stock-chart-tabs {
+  border-bottom-color: #e0e7ef;
+}
+
+.app-layout.theme-light .stock-chart-tabs button {
+  color: #475569;
+}
+
+.app-layout.theme-light .stock-chart-tabs button.active,
+.app-layout.theme-light .stock-chart-tabs button:hover {
+  color: #2457a7;
+}
+
+.technical-analysis-loading {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  color: #94a3b8;
+}

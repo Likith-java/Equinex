@@ -7,9 +7,10 @@
 //    goes to the backend:
 //        GET /stocks                         -> [Stock]
 //        GET /stocks/:symbol                 -> Stock
-//        GET /stocks/:symbol/history?period= -> { labels: [], data: [] }
+//        GET /stocks/:symbol/history?period= -> { labels: [], data: [], ohlc?: [] }
 //        GET /stocks/:symbol/analysis        -> Analysis
 //        GET /indices                        -> [Index]
+//        GET /market/indices                 -> { success, data: [MarketIndex] }
 //        GET /indices/:name                  -> Index
 //        GET /events                         -> [CalendarEvent]
 //        GET /news                           -> [NewsItem]
@@ -20,15 +21,17 @@
 // ---------------------------------------------------------------------------
 
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
+export const PRIMARY_MARKET_INDEX_NAMES = Object.freeze(["NIFTY 50", "SENSEX", "BANK NIFTY"]);
 
-async function request(path) {
+async function request(path, { useDemoFallback = true } = {}) {
   if (!API_BASE) return null;
   try {
     const response = await fetch(`${API_BASE}${path}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await response.json();
   } catch (error) {
-    console.warn(`Equinex: backend call ${path} failed, using demo data.`, error);
+    const fallbackNote = useDemoFallback ? ", using demo data." : ".";
+    console.warn(`Equinex: backend call ${path} failed${fallbackNote}`, error);
     return null;
   }
 }
@@ -261,6 +264,140 @@ export async function getIndices() {
   return Object.keys(INDEX_CATALOG).map((name) => buildIndex(name));
 }
 
+function emptyLiveIndex(name) {
+  return {
+    name,
+    value: null,
+    change: null,
+    changePercent: null,
+    prevClose: null,
+    description: null,
+    trend: [],
+    asOf: null,
+  };
+}
+
+function normalizeLiveIndex(name, source) {
+  const value = Number.isFinite(source?.value) && source.value > 0 ? source.value : null;
+  const prevClose = Number.isFinite(source?.prevClose) ? source.prevClose : null;
+  const change = Number.isFinite(source?.change)
+    ? source.change
+    : Number.isFinite(value) && Number.isFinite(prevClose)
+      ? value - prevClose
+      : null;
+  const changePercent = Number.isFinite(source?.changePercent)
+    ? source.changePercent
+    : Number.isFinite(change) && Number.isFinite(prevClose) && prevClose !== 0
+      ? (change / prevClose) * 100
+      : null;
+  const sourceTimestamp = source?.asOf ?? source?.lastUpdated;
+  const asOf =
+    typeof sourceTimestamp === "string" && Number.isFinite(Date.parse(sourceTimestamp))
+      ? new Date(sourceTimestamp).toISOString()
+      : null;
+
+  return {
+    ...emptyLiveIndex(name),
+    value,
+    change,
+    changePercent,
+    prevClose,
+    description: typeof source?.description === "string" ? source.description : null,
+    trend: Array.isArray(source?.trend) ? source.trend.filter(Number.isFinite) : [],
+    asOf,
+  };
+}
+
+export function normalizeLiveIndices(remote) {
+  const payload = Array.isArray(remote)
+    ? remote
+    : remote?.success === true && Array.isArray(remote.data)
+      ? remote.data
+      : [];
+  const sources = payload
+    .filter((item) => item && typeof (item.name ?? item.symbol) === "string")
+    .map((item) => ({ ...item, name: item.name ?? item.symbol }))
+    .filter((item) => item.name.trim());
+  const sourceByName = new Map();
+  sources.forEach((source) => {
+    const key = source.name.trim().toUpperCase();
+    if (!sourceByName.has(key)) sourceByName.set(key, source);
+  });
+
+  const indices = PRIMARY_MARKET_INDEX_NAMES.map((name) =>
+    normalizeLiveIndex(name, sourceByName.get(name))
+  );
+  const knownNames = new Set(PRIMARY_MARKET_INDEX_NAMES);
+
+  sources.forEach((source) => {
+    const name = source.name.trim();
+    const key = name.toUpperCase();
+    if (knownNames.has(key) || !Number.isFinite(source.value) || source.value <= 0) return;
+    knownNames.add(key);
+    indices.push(normalizeLiveIndex(name, source));
+  });
+
+  return indices;
+}
+
+export async function getLiveIndices() {
+  const unavailable = (reason) => ({
+    indices: PRIMARY_MARKET_INDEX_NAMES.map((name) => emptyLiveIndex(name)),
+    updatedAt: null,
+    timestampSource: null,
+    unavailableReason: reason,
+  });
+
+  if (!API_BASE) return unavailable("not-configured");
+
+  const remote = await request("/market/indices", { useDemoFallback: false });
+  if (
+    !Array.isArray(remote) &&
+    !(remote?.success === true && Array.isArray(remote.data))
+  ) {
+    return unavailable("unavailable");
+  }
+
+  const indices = normalizeLiveIndices(remote);
+
+  if (!indices.some((index) => Number.isFinite(index.value))) {
+    return unavailable("unavailable");
+  }
+
+  const sourceTimes = indices
+    .filter((index) => Number.isFinite(index.value) && index.asOf)
+    .map((index) => Date.parse(index.asOf))
+    .filter(Number.isFinite);
+  const latestSourceTime = sourceTimes.length
+    ? new Date(Math.max(...sourceTimes)).toISOString()
+    : null;
+
+  return {
+    indices,
+    updatedAt: latestSourceTime || new Date().toISOString(),
+    timestampSource: latestSourceTime ? "source" : "fetch",
+    unavailableReason: null,
+  };
+}
+
+export async function getGlobalMarkets() {
+  if (!API_BASE) return [];
+  const remote = await request("/global-markets");
+  if (!Array.isArray(remote)) return [];
+
+  const marketIds = new Set(["mumbai", "london", "new-york", "tokyo", "singapore", "hong-kong"]);
+  return remote
+    .filter((market) => market && marketIds.has(market.id))
+    .map((market) => ({
+      id: market.id,
+      indexName: typeof market.indexName === "string" ? market.indexName : null,
+      value: Number.isFinite(market.value) ? market.value : null,
+      changePercent: Number.isFinite(market.changePercent) ? market.changePercent : null,
+      asOf: typeof market.asOf === "string" ? market.asOf : null,
+      sourceUrl: typeof market.sourceUrl === "string" ? market.sourceUrl : null,
+    }));
+}
+
 export async function getIndex(name) {
   const key = String(name || "").trim().toUpperCase();
   const remote = await request(`/indices/${encodeURIComponent(key)}`);
@@ -308,8 +445,11 @@ Backend contract (for the API team)
 Stock:  { symbol, company, exchange, sector, price, prevClose, change,
           changePercent, open, high, low, volume, previousVolume }
 Analysis: { trend: "BUY"|"HOLD"|"SELL", confidence: 0-100, risk: "Low"|"Medium"|"High", insight }
-Index:  { name, value, prevClose, change, changePercent, description, trend: [numbers] }
-History: { labels: [string], data: [number] }
+Index:  { name, value, prevClose, change, changePercent, description, trend: [numbers], asOf?: ISO timestamp }
+MarketIndex: { symbol, value, change, changePercent, lastUpdated: ISO timestamp }
+History: { labels: [string], data: [number], ohlc?: [{ time: ISO date or epoch, open, high, low, close, closed?: boolean }] }
+         Technical analysis requires chronological, timestamped historical OHLC; price-only fallback data is not used for indicators.
+         Provide at least 200 valid closes where available for SMA 200; set closed: true to confirm the newest candle. The frontend does not synthesize candles.
 CalendarEvent: { id, date: "YYYY-MM-DD", symbol, company, type, detail, description, color, verificationStatus?: "confirmed", sourceUrl?: "official/company/exchange source URL" }
 NewsItem: { id, title, source, publishedAt (ISO), symbol, tickers?: [symbol], summary, url? (link to the full article), category, icon, color, top }
 */

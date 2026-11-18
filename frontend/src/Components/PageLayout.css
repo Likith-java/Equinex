@@ -6,18 +6,18 @@
 
 /* ----- 1. Theme colours shared by every page --------------------------- */
 .app-layout.theme-dark {
-  --eq-bg: #071421;
-  --eq-card: #0c2135;
-  --eq-card-soft: #0a1b2d;
+  --eq-bg: #07111f;
+  --eq-card: #10243a;
+  --eq-card-soft: #0d1b2a;
   --eq-border: #203d56;
-  --eq-text: #f0f5fa;
-  --eq-muted: #91a6ba;
+  --eq-text: #f8fafc;
+  --eq-muted: #94a3b8;
   --eq-input: #081a2b;
-  --eq-accent: #2b8cff;
-  --eq-accent-soft: rgba(43, 140, 255, 0.16);
+  --eq-accent: #2563eb;
+  --eq-accent-soft: rgba(37, 99, 235, 0.16);
   --eq-hover: #152b41;
-  --eq-pos: #39c894;
-  --eq-neg: #f0616d;
+  --eq-pos: #00c087;
+  --eq-neg: #ff4d6d;
   --eq-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
 }
 
@@ -60,11 +60,28 @@ html.app-shell-active[data-theme="light"] body {
 
 html.app-shell-active[data-theme="dark"],
 html.app-shell-active[data-theme="dark"] body {
-  background: #071421;
+  background: #07111f;
 }
 
 .app-layout {
   height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.app-layout > :not(.market-scene) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keep the navbar's stacking context above the scrollable dashboard body. */
+.app-layout > .dashboard-navbar {
+  z-index: 2;
+}
+
+.app-layout .page-transition {
+  min-height: 100%;
 }
 
 .app-layout .app-layout-content,
