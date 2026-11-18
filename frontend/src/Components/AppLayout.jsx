@@ -16,6 +16,7 @@ import {
     UserIcon,
     LogoutIcon,
 } from "./SidebarIcons";
+import { AUTH_EVENT, getCurrentUser, logout } from "../utils/auth";
 import {
     AUTH_EVENT,
     getCurrentUser,
@@ -28,34 +29,15 @@ import {
 } from "../utils/auth";
 import MarketScene from "./MarketScene";
 import PageTransition from "./PageTransition";
+    fetchNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+} from "../services/notificationsApi";
+import { timeAgo } from "../utils/format";
+
 import "../Dashboard.css";
 import "./AppLayout.css";
 import "./PageLayout.css";
-
-const NOTIFICATIONS_KEY = "equinex-notifications";
-const CALENDAR_NOTES_KEY = "equinex-calendar-notes";
-const REMINDERS_SENT_KEY = "equinex-reminders-sent";
-
-// Starter notification created for every new account.
-const getDefaultNotifications = () => [
-    {
-        id: 1,
-        title: `Welcome to Equinex, ${getFirstName(getCurrentUser())}`,
-        message: "Explore stock insights and AI analysis.",
-        time: "Just now",
-        read: false,
-        destination: "/dashboard",
-        detail: "Welcome to Equinex! Explore your dashboard for an overview of the stock market and your analysis tools.",
-    },
-];
-
-// Notifications are saved separately for every account.
-const loadNotifications = () => {
-    const saved = readUserJSON(NOTIFICATIONS_KEY, null);
-    // Only accept a real list.
-    if (Array.isArray(saved)) return saved;
-    return getDefaultNotifications();
-};
 
 // Guard: only logged-in users can see the app.
 function AppLayout() {
@@ -109,6 +91,21 @@ function AppShell() {
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notifications, setNotifications] = useState(loadNotifications);
+    const [notifications, setNotifications] = useState([]);
+
+    // Load this user's notifications from the backend.
+    const refreshNotifications = () =>
+        fetchNotifications()
+            .then((items) =>
+                setNotifications(
+                    items.map((n) => ({
+                        ...n,
+                        time: timeAgo(n.createdAt),
+                        detail: n.message,
+                    }))
+                )
+            )
+            .catch(() => {});
 
     // The account that is logged in right now (name shown in the navbar).
     const [user, setUser] = useState(getCurrentUser);
@@ -121,6 +118,7 @@ function AppShell() {
         () => localStorage.getItem("equinex-notifications-enabled") !== "false"
     );
 
+    // Load notifications from the backend, and check for new ones every 30 seconds.
     useEffect(() => {
         writeUserJSON(NOTIFICATIONS_KEY, notifications);
     }, [notifications]);
@@ -188,7 +186,10 @@ function AppShell() {
 
         checkReminders();
         const timer = window.setInterval(checkReminders, 15000);
+        refreshNotifications();
+        const timer = window.setInterval(refreshNotifications, 30000);
         return () => window.clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Lock the browser window itself (the app scrolls inside the content area).
@@ -231,17 +232,19 @@ function AppShell() {
         (notification) => !notification.read
     ).length;
 
-
     const markAllAsRead = () => {
-        setNotifications([]);
+        setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+        markAllNotificationsRead().catch(() => {});
     };
 
-
-    // Opening a notification removes it from the list.
+    // Opening a notification marks it as read and goes to its page.
     const openNotification = (notification) => {
         setNotifications((current) =>
-            current.filter((item) => item.id !== notification.id)
+            current.map((item) =>
+                item.id === notification.id ? { ...item, read: true } : item
+            )
         );
+        markNotificationRead(notification.id).catch(() => {});
 
         localStorage.setItem(
             "equinex-selected-notification",
@@ -281,7 +284,7 @@ function AppShell() {
             );
         };
         const resetNotifications = () => {
-            setNotifications(getDefaultNotifications());
+            refreshNotifications();
         };
 
         window.addEventListener("equinex-theme-change", syncTheme);

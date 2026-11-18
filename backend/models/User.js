@@ -2,82 +2,35 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
-    fullName: {
-      type: String,
-      required: [true, "Full name is required"],
-      trim: true,
-      minlength: [2, "Full name must be at least 2 characters"],
-    },
+    fullName: { type: String, required: true, trim: true },
     email: {
       type: String,
-      required: [true, "Email address is required"],
+      required: true,
       unique: true,
-      trim: true,
       lowercase: true,
-      match: [
-        /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/,
-        "Please provide a valid email address",
-      ],
+      trim: true,
+    },
+    phone: { type: String, required: true, match: /^\d{10}$/ },
+    dob: { type: Date, required: true },
+        gender: {
+      type: String,
+      enum: ["Female", "Male", "Non-binary", "Prefer not to say", ""],
+      default: "",
     },
     username: {
       type: String,
-      required: [true, "Username is required"],
+      required: true,
       unique: true,
-      trim: true,
       lowercase: true,
-      minlength: [4, "Username must be at least 4 characters long"],
-      maxlength: [20, "Username must not exceed 20 characters"],
-      match: [
-        /^[a-z][a-z0-9_]*$/,
-        "Username must start with a letter and contain only letters, numbers, and underscores",
-      ],
-    },
-    password: {
-      type: String,
-      required: [true, "Password is required"],
-      minlength: [8, "Password must be at least 8 characters"],
-      maxlength: [72, "Password must not exceed 72 characters"],
-      select: false,
-    },
-    phone: {
-      type: String,
       trim: true,
-      default: "",
+      match: /^[a-zA-Z][a-zA-Z0-9_]{3,19}$/,
     },
-    dob: {
-      type: String,
-      default: "",
-    },
-    gender: {
-      type: String,
-      default: "",
-    },
-    city: {
-      type: String,
-      trim: true,
-      default: "",
-    },
-    experience: {
-      type: String,
-      default: "Beginner",
-    },
-    horizon: {
-      type: String,
-      default: "Medium term",
-    },
+    city: { type: String, required: true, trim: true },
+        experience: { type: String, default: "Beginner" },
+    horizon: { type: String, default: "Medium term" },
+    password: { type: String, required: true },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Method to remove password when converting to JSON
-userSchema.methods.toJSON = function () {
-  const user = this.toObject();
-  delete user.password;
-  return user;
-};
-
-const User = mongoose.model("User", userSchema);
-
-export default User;
+export default mongoose.model("User", userSchema);

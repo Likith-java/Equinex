@@ -425,7 +425,8 @@ export async function getCalendarEvents() {
   const remote = await request("/events");
   if (remote) return remote;
   await wait(80);
-  return buildEvents();
+  // When the backend is configured, never fall back to made-up events
+  return API_BASE ? [] : buildEvents();
 }
 
 export async function getNews() {
