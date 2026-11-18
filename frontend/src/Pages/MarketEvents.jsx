@@ -58,7 +58,7 @@ function MarketEvents() {
     <div className="gcal-page">
       <div className="gcal-heading">
         <h1>Market Calendar</h1>
-        <p>Market news and upcoming events. Click the calendar to open it full screen.</p>
+        <p>Market news and upcoming events.</p>
       </div>
 
       <div className="gcal-split">

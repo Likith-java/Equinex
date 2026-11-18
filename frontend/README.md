@@ -94,7 +94,7 @@ A notifications list in the top bar and a full Notifications page. Open a notifi
 | UI | React 19 |
 | Build tool | Vite |
 | Routing | React Router 7 |
-| Charts | Chart.js with react-chartjs-2, plus custom SVG sparklines |
+| Charts | TradingView Lightweight Charts for stock history, plus custom SVG sparklines |
 | Linting | ESLint (with the React Hooks and React Refresh plugins) |
 | Styling | Plain CSS, one stylesheet per page or component |
 
@@ -146,6 +146,7 @@ Equinex reads one environment variable:
 - **Leave it empty** (the default) and Equinex uses its built-in demo data. This is the normal setup for development today.
 - **Set it** and every market-data call goes to that backend instead.
 - If the backend is set but a request fails, the app logs a warning and falls back to demo data, so the UI never breaks.
+- The Login page's **Market Glance** uses only successfully fetched `/indices` data; it shows an unavailable state rather than demo quotes when the API is missing or fails.
 
 Copy `.env.example` to `.env` and edit it. The `.env` file is ignored by Git, so it will never be committed.
 
@@ -164,7 +165,9 @@ When `VITE_API_BASE_URL` is set, the frontend expects these endpoints:
 | `GET /stocks/:symbol/history?period=` | Chart data (`period` is `1D`, `1W`, `1M`, `1Y` or `5Y`) |
 | `GET /stocks/:symbol/analysis` | AI analysis for a stock |
 | `GET /indices` | List of indices |
+| `GET /market/indices` | Live indices as `{ success: true, data: [{ symbol, value, change, changePercent, lastUpdated }] }` |
 | `GET /indices/:name` | One index |
+| `GET /global-markets` | Optional verified exchange data for the global markets globe |
 | `GET /events` | Market calendar events |
 | `GET /news` | News items |
 
@@ -178,7 +181,11 @@ Analysis       { trend: "BUY" | "HOLD" | "SELL", confidence: 0-100,
                  risk: "Low" | "Medium" | "High", insight }
 
 Index          { name, value, prevClose, change, changePercent, description,
-                 trend: [numbers] }
+                 trend: [numbers], asOf?: ISO timestamp }
+
+Global market  Array of { id, indexName, value, changePercent?, asOf?,
+                 sourceUrl? }; id is one of mumbai, london, new-york, tokyo,
+                 singapore or hong-kong. Only return verified provider data.
 
 History        { labels: [string], data: [number] }
 
@@ -194,16 +201,27 @@ NewsItem       { id, title, source, publishedAt (ISO), symbol, tickers?: [symbol
 
 `previousVolume` powers the "trading volume" signal on a first visit to Stock Change Intelligence (later visits compare with the saved snapshot). `verificationStatus` and `sourceUrl` power the ✓ Verified badge and source link on events.
 
+The Markets page globe uses a locally bundled 2048px Earth texture from the [Three.js examples](https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg) and accurate city coordinates. It does not generate demo index values or trading statuses. If `/global-markets` is not configured or a market has no verified quote, the page labels its market data as unavailable.
+
 ---
 
 ## Pages and routes
+
+The public header keeps **About** and **Collaboration** centered as scroll links
+to the Login landing page sections. **More** opens `/more`, which contains
+Features, Future Goals, Contact Us and FAQs. Login continues to use `/login`;
+Create Account continues to use `/signup`.
 
 | Route | Page |
 |---|---|
 | `/` and `/login` | Login |
 | `/signup` | Sign up |
+| `/more` | Features, future goals, contact placeholder and FAQs |
 | `/dashboard` | Dashboard |
 | `/markets` | Markets |
+| `/about` | Public About page |
+| `/collaboration` | Team profiles and collaboration details; unverified information remains editable placeholders |
+| `/collaborators` | Legacy redirect to `/collaboration` |
 | `/stock/:stockName` | Stock details |
 | `/index/:indexName` | Index details |
 | `/portfolio` | Portfolio |
@@ -216,7 +234,8 @@ NewsItem       { id, title, source, publishedAt (ISO), symbol, tickers?: [symbol
 | `/profile` | Profile |
 | `/settings` | Settings |
 
-Every page except Login and Signup requires being signed in. Unknown URLs redirect to the dashboard.
+Dashboard and account pages require being signed in. Login, Signup, About,
+Collaboration and More are public. Unknown URLs redirect to the dashboard.
 
 ---
 
@@ -230,7 +249,7 @@ Every page except Login and Signup requires being signed in. Unknown URLs redire
 │   ├── main.jsx               App entry point
 │   ├── Components/            Shared pieces: AppLayout (navbar, sidebar,
 │   │                          notifications), Logo, Sparkline, NewsModal,
-│   │                          PageTitle, ScrollToTop, styles
+│   │                          PublicHeader, PageTitle, ScrollToTop, styles
 │   ├── Pages/                 One file (and stylesheet) per page
 │   ├── services/
 │   │   └── marketApi.js       All market data: demo data + backend calls

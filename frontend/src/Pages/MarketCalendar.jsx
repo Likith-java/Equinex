@@ -103,6 +103,11 @@ function MarketCalendar() {
             ? cursor.toLocaleDateString("en-IN", { month: "long", year: "numeric" })
             : `${days[0].toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`;
 
+    const responsiveEvents = days.flatMap((date) => {
+        const iso = toISODate(date);
+        return eventsOn(iso).map((item) => ({ ...item, displayDate: iso }));
+    });
+
     const move = (direction) => {
         setCursor((current) =>
             view === "month"
@@ -236,6 +241,25 @@ function MarketCalendar() {
                         );
                     })}
                 </div>
+
+                <section className="gcal-agenda" aria-label="Events in this calendar view">
+                    <h2>Events in this view</h2>
+                    {responsiveEvents.length ? (
+                        <ul>
+                            {responsiveEvents.map((item) => (
+                                <li key={`${item.kind}-${item.id}-${item.displayDate}`}>
+                                    <time dateTime={item.displayDate}>{longDate(item.displayDate)}</time>
+                                    <button type="button" onClick={() => setEventModal(item)}>
+                                        <strong>{item.kind === "market" ? `${item.symbol} - ${item.type}` : item.title}</strong>
+                                        <span>{item.kind === "market" ? item.detail : item.details || "Personal reminder"}</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p>No events in this view. Tap a date to add a note.</p>
+                    )}
+                </section>
 
                 <div className="gcal-legend">
                     <span><i className="blue" /> Earnings</span>

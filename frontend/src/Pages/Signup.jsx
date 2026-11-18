@@ -1,6 +1,10 @@
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 import Logo from "../Components/Logo";
+import MarketScene from "../Components/MarketScene";
 import {
   PASSWORD_HINT,
   USERNAME_HINT,
@@ -43,12 +47,27 @@ const emptyForm = {
 
 function Signup() {
   const navigate = useNavigate();
+  const pageRef = useRef(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [showPassword, setShowPassword] = useState(true);
   const [showConfirmPassword, setShowConfirmPassword] = useState(true);
+  const reduceMotion = useReducedMotion();
+
+  useGSAP(() => {
+    if (reduceMotion || !pageRef.current) return;
+    gsap.timeline({ defaults: { ease: "power3.out" } })
+      .from(".signup-card", { autoAlpha: 0, y: 18, scale: 0.99, duration: 0.55 })
+      .from(".signup-card .form-group", {
+        autoAlpha: 0,
+        y: 7,
+        duration: 0.24,
+        stagger: 0.035,
+      }, "-=0.18");
+  }, { scope: pageRef, dependencies: [reduceMotion], revertOnUpdate: true });
+
   if (isLoggedIn()) return <Navigate to="/dashboard" replace />;
 
   const today = new Date();
@@ -62,6 +81,26 @@ function Signup() {
       ...current,
       [field]: event.target.type === "checkbox" ? event.target.checked : event.target.value,
     }));
+
+  const navigateToLogin = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    const card = pageRef.current?.querySelector(".signup-card");
+    const completeNavigation = () => navigate("/login");
+    if (!card || reduceMotion) {
+      completeNavigation();
+      return;
+    }
+    gsap.to(card, {
+      autoAlpha: 0,
+      y: -8,
+      duration: 0.18,
+      ease: "power2.in",
+      onComplete: completeNavigation,
+    });
+  };
 
   const handleSignup = async (event) => {
     event.preventDefault();
@@ -114,12 +153,13 @@ function Signup() {
   };
 
   return (
-    <div className="signup-page">
+    <div className="signup-page" ref={pageRef}>
+      <MarketScene mode="auth" />
       <div className="signup-top-logo">
         <Logo size="small" />
       </div>
 
-      <div className="signup-card">
+      <div className="signup-card auth-card">
         <h1>Create your account</h1>
 
         <p className="signup-subtitle">
@@ -341,7 +381,7 @@ function Signup() {
 
         <p className="switch-auth">
           Already have an account?
-          <Link to="/login"> Login</Link>
+          <Link to="/login" onClick={navigateToLogin}> Login</Link>
         </p>
       </div>
     </div>

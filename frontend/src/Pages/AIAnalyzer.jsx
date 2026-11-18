@@ -1,24 +1,63 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useLocation, useOutletContext } from "react-router-dom";
+import { useReducedMotion } from "framer-motion";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import "./AIAnalyzer.css";
-import Sparkline from "../Components/Sparkline";
 import useAsyncData from "../hooks/useAsyncData";
 import { getAnalysis, getStock, getStockHistory, getStocks } from "../services/marketApi";
 import { addHistoryRecord, HISTORY_RETENTION_DAYS } from "../utils/historyStore";
 import { formatINR } from "../utils/format";
 
+const ChartAnimation = lazy(() => import("../Components/ChartAnimation.jsx"));
+
+gsap.registerPlugin(useGSAP);
+
+const PROCESSING_STAGES = [
+  "Collecting market data",
+  "Analysing stock trends",
+  "Evaluating indicators",
+  "Generating market insights",
+  "Displaying analysis results",
+];
+
+const nextPaint = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
 function AIAnalyzer() {
   const location = useLocation();
+  const pageRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const { setAiAnalysisStage } = useOutletContext();
 
   // Opened from the History page: start with the saved result already in place.
   const historyItem = location.state?.historyItem;
 
   const [stock, setStock] = useState(historyItem?.name ?? "");
   const [analyzedStock, setAnalyzedStock] = useState(historyItem ?? null);
-  const [series, setSeries] = useState([]);
+  const [series, setSeries] = useState({ labels: [], data: [] });
   const [busy, setBusy] = useState(false);
+  const [processingStage, setProcessingStage] = useState(historyItem ? 4 : -1);
+  const [analysisError, setAnalysisError] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+
+  useGSAP(() => {
+    if (reduceMotion) return;
+    const entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
+    entrance
+      .from(".ai-heading h1", { opacity: 0.82, y: 18, duration: 0.5 })
+      .from(".ai-heading p", { opacity: 0.82, y: 12, duration: 0.38 }, "-=0.2")
+      .from(".analyzer-search-card", { opacity: 0.86, y: 18, duration: 0.48 }, "-=0.12");
+  }, { scope: pageRef, dependencies: [reduceMotion], revertOnUpdate: true });
+
+  useGSAP(() => {
+    if (reduceMotion || !analyzedStock) return;
+    const results = gsap.timeline({ defaults: { ease: "power2.out" } });
+    results
+      .from(".analyzed-stock-header", { opacity: 0.84, y: 14, duration: 0.4 })
+      .from(".ai-result-card", { opacity: 0.84, y: 16, duration: 0.38, stagger: 0.09 }, "-=0.16")
+      .from(".ai-chart-card", { opacity: 0.84, y: 14, duration: 0.4 }, "-=0.12");
+  }, { scope: pageRef, dependencies: [analyzedStock, reduceMotion], revertOnUpdate: true });
 
   const { data: stocks } = useAsyncData(getStocks, []);
   const popular = (stocks || []).slice(0, 4).map((s) => s.symbol);
@@ -77,58 +116,89 @@ function AIAnalyzer() {
 
   // Load the chart for the saved result, then clear the navigation state.
   useEffect(() => {
-    if (!historyItem) return;
-    getStockHistory(historyItem.name, "1M").then((h) => setSeries(h.data));
+    setAiAnalysisStage(historyItem ? 4 : -1);
+    if (!historyItem) return () => setAiAnalysisStage(-1);
+    getStockHistory(historyItem.name, "1M").then(setSeries);
     window.history.replaceState({}, document.title);
-  }, [historyItem]);
+    return () => setAiAnalysisStage(-1);
+  }, [historyItem, setAiAnalysisStage]);
 
   const handleAnalyze = async () => {
     const symbol = stock.trim().toUpperCase();
     if (!symbol) return;
 
     setShowSuggestions(false);
+    setAnalysisError("");
     setBusy(true);
-    const [quote, analysis, history] = await Promise.all([
-      getStock(symbol),
-      getAnalysis(symbol),
-      getStockHistory(symbol, "1M"),
-    ]);
-    setBusy(false);
-
-    if (!quote || !analysis) {
-      setAnalyzedStock(null);
-      window.alert(`Stock not available. Try ${examples.join(", ")}.`);
-      return;
-    }
-
-    const result = {
-      name: quote.symbol,
-      company: quote.company,
-      price: formatINR(quote.price),
-      trend: analysis.trend,
-      confidence: `${analysis.confidence}%`,
-      risk: analysis.risk,
-    };
-
-    setStock(symbol);
-    setAnalyzedStock(result);
-    setSeries(history.data);
-
+    setProcessingStage(0);
+    setAiAnalysisStage(0);
     try {
-      addHistoryRecord(result);
+      const [quote, history] = await Promise.all([
+        getStock(symbol),
+        getStockHistory(symbol, "1M"),
+      ]);
+
+      setProcessingStage(1);
+      setAiAnalysisStage(1);
+      const analysis = await getAnalysis(symbol);
+
+      if (!quote || !analysis) {
+        setAnalyzedStock(null);
+        setProcessingStage(-1);
+        setAiAnalysisStage(-1);
+        window.alert(`Stock not available. Try ${examples.join(", ")}.`);
+        return;
+      }
+
+      setProcessingStage(2);
+      setAiAnalysisStage(2);
+      await nextPaint();
+
+      const result = {
+        name: quote.symbol,
+        company: quote.company,
+        price: formatINR(quote.price),
+        trend: analysis.trend,
+        confidence: `${analysis.confidence}%`,
+        risk: analysis.risk,
+      };
+
+      setProcessingStage(3);
+      setAiAnalysisStage(3);
+      await nextPaint();
+
+      setStock(symbol);
+      setAnalyzedStock(result);
+      setSeries(history);
+      try {
+        addHistoryRecord(result);
+      } catch (error) {
+        console.error("Could not save analysis history:", error);
+        window.alert("The analysis completed, but its history could not be saved.");
+      }
+      setProcessingStage(4);
+      setAiAnalysisStage(4);
     } catch (error) {
-      console.error("Could not save analysis history:", error);
-      window.alert("The analysis completed, but its history could not be saved.");
+      console.error("Could not complete stock analysis:", error);
+      setAnalysisError("The analysis request could not be completed. Please try again.");
+      setProcessingStage(-1);
+      setAiAnalysisStage(-1);
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div className="ai-page">
+    <div className="ai-page" ref={pageRef}>
       <div className="ai-heading">
         <div>
           <h1>AI Stock Analyzer</h1>
           <p>Analyze stocks using AI-powered trend and risk assessment.</p>
+          <p className="ai-network-note">
+            The network visualization is decorative; analysis results come from the market analysis service.
+          </p>
         </div>
+        <span className="ai-heading-badge">AI-POWERED ANALYSIS</span>
       </div>
 
       <div className="analyzer-search-card">
@@ -177,8 +247,13 @@ function AIAnalyzer() {
               </ul>
             )}
           </div>
-          <button onClick={handleAnalyze} disabled={busy}>
-            {busy ? "Analyzing..." : "Analyze"}
+          <button onClick={handleAnalyze} disabled={busy} aria-busy={busy}>
+            {busy ? (
+              <>
+                <span className="ai-processing-indicator" aria-hidden="true" />
+                Analyzing...
+              </>
+            ) : "Analyze"}
           </button>
         </div>
 
@@ -190,6 +265,42 @@ function AIAnalyzer() {
             </button>
           ))}
         </div>
+
+        {processingStage >= 0 && (
+          <div
+            className={`analysis-pipeline ${busy ? "is-processing" : "is-complete"}`}
+            aria-live="polite"
+            aria-busy={busy}
+          >
+            <div className="analysis-pipeline-heading">
+              <span className="pipeline-pulse" aria-hidden="true" />
+              <strong>{busy ? PROCESSING_STAGES[processingStage] : "Analysis complete"}</strong>
+              <span>{busy ? "IN PROGRESS" : "COMPLETE"}</span>
+            </div>
+            <ol>
+              {PROCESSING_STAGES.map((stage, index) => {
+                const complete = index < processingStage || (!busy && index === processingStage);
+                const active = busy && index === processingStage;
+                return (
+                  <li
+                    key={stage}
+                    className={complete ? "is-complete" : active ? "is-active" : ""}
+                    aria-current={active ? "step" : undefined}
+                  >
+                    <span>{complete ? "✓" : index + 1}</span>
+                    {stage}
+                  </li>
+                );
+              })}
+            </ol>
+            <p>
+              Progress follows the data and API workflow. The visualization is decorative;
+              analysis results come from the market analysis service.
+            </p>
+          </div>
+        )}
+
+        {analysisError && <p className="analysis-error" role="alert">{analysisError}</p>}
       </div>
 
       {analyzedStock && (
@@ -250,16 +361,15 @@ function AIAnalyzer() {
               <h2>Trend Analysis</h2>
               <p>Recent market movement (last month)</p>
             </div>
-            <div className="fake-chart">
-              <div className="chart-line" style={{ color: "#35c995" }}>
-                <Sparkline points={series} width={600} height={120} color="#35c995" fill />
-              </div>
-              <div className="chart-labels">
-                <span>Recent</span>
-                <span>Market Movement</span>
-                <span>Latest</span>
-              </div>
-            </div>
+            <Suspense fallback={<div className="real-chart" aria-label="Loading chart" />}>
+              <ChartAnimation
+                labels={series.labels}
+                values={series.data}
+                positive={(series.data[series.data.length - 1] ?? 0) >= (series.data[0] ?? 0)}
+                period="1M"
+                ariaLabel={`${analyzedStock.name} recent market movement`}
+              />
+            </Suspense>
           </div>
 
           <p className="ai-save-note" style={{ fontSize: 12, opacity: 0.7 }}>

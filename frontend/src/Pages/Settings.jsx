@@ -35,22 +35,6 @@ function Settings() {
     window.dispatchEvent(new Event("equinex-settings-change"));
   };
 
-  const toggleTheme = () => {
-    const nextTheme = lightMode ? "dark" : "light";
-    localStorage.setItem("equinex-theme", nextTheme);
-    setLightMode(nextTheme === "light");
-    window.dispatchEvent(new Event("equinex-theme-change"));
-  };
-
-  const toggleSidebarDefault = () => {
-    const next = !startCollapsed;
-    setStartCollapsed(next);
-    localStorage.setItem(
-      "equinex-sidebar-default",
-      next ? "collapsed" : "expanded"
-    );
-  };
-
   const handlePasswordSubmit = async (event) => {
     event.preventDefault();
     setPasswordSaved(false);

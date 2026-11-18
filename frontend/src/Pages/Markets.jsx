@@ -1,10 +1,13 @@
 import "./Markets.css";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sparkline from "../Components/Sparkline";
 import useAsyncData from "../hooks/useAsyncData";
 import { getIndices, getStocks } from "../services/marketApi";
 import { changeClass, formatINR, formatNumber, formatPercent } from "../utils/format";
+import AnimatedStockCard from "../Components/AnimatedStockCard";
+
+const GlobalMarketsGlobe = lazy(() => import("../Components/GlobalMarketsGlobe.jsx"));
 
 function Markets() {
   const navigate = useNavigate();
@@ -25,6 +28,10 @@ function Markets() {
       <h1>Markets</h1>
       <p className="markets-subtitle">Explore stocks, indices and market movements.</p>
 
+      <Suspense fallback={<div className="global-markets-loading">Loading global markets…</div>}>
+        <GlobalMarketsGlobe />
+      </Suspense>
+
       <div className="market-search">
         🔍
         <input
@@ -42,8 +49,8 @@ function Markets() {
           {loading ? (
             <div className="no-results">Loading stocks...</div>
           ) : filteredStocks.length > 0 ? (
-            filteredStocks.map((stock) => (
-              <div className="stock-row" key={stock.symbol}>
+            filteredStocks.map((stock, index) => (
+              <AnimatedStockCard className="stock-row" key={stock.symbol} delay={index * 0.02}>
                 <div>
                   <strong>{stock.symbol}</strong>
                   <span>{stock.exchange}</span>
@@ -56,7 +63,7 @@ function Markets() {
                 </div>
 
                 <button onClick={() => navigate(`/stock/${stock.symbol}`)}>View</button>
-              </div>
+              </AnimatedStockCard>
             ))
           ) : (
             <div className="no-results">No stocks found.</div>
@@ -68,28 +75,29 @@ function Markets() {
         <h2>Market Indices</h2>
         <div className="indices-grid">
           {(indices || []).map((index) => (
-            <button
-              type="button"
-              className="index-card"
-              key={index.name}
-              onClick={() => navigate(`/index/${encodeURIComponent(index.name)}`)}
-              aria-label={`View ${index.name} details`}
-            >
-              <div>
-                <span className="index-name">{index.name}</span>
-                <h3>{formatNumber(index.value)}</h3>
-                <p className={changeClass(index.changePercent)}>
-                  {formatPercent(index.changePercent)}
-                </p>
-              </div>
+            <AnimatedStockCard key={index.name}>
+              <button
+                type="button"
+                className="index-card"
+                onClick={() => navigate(`/index/${encodeURIComponent(index.name)}`)}
+                aria-label={`View ${index.name} details`}
+              >
+                <div>
+                  <span className="index-name">{index.name}</span>
+                  <h3>{formatNumber(index.value)}</h3>
+                  <p className={changeClass(index.changePercent)}>
+                    {formatPercent(index.changePercent)}
+                  </p>
+                </div>
 
-              <div className="mini-chart" aria-hidden="true">
-                <Sparkline
-                  points={index.trend}
-                  color={index.changePercent >= 0 ? "#35c995" : "#f0616d"}
-                />
-              </div>
-            </button>
+                <div className="mini-chart" aria-hidden="true">
+                  <Sparkline
+                    points={index.trend}
+                    color={index.changePercent >= 0 ? "#35c995" : "#f0616d"}
+                  />
+                </div>
+              </button>
+            </AnimatedStockCard>
           ))}
         </div>
       </section>

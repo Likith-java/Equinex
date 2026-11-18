@@ -1,0 +1,93 @@
+.three-candle-chart {
+    overflow: hidden;
+    border: 1px solid rgba(112, 160, 207, 0.14);
+    border-radius: 14px;
+    background: #07111f;
+}
+
+.three-candle-heading {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 16px;
+    color: #a9bdd2;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+}
+
+.three-candle-heading span:first-child {
+    color: #e4edf7;
+    font-weight: 650;
+}
+
+.three-candle-stage {
+    height: 350px;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.three-candle-stage canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.three-candle-empty,
+.three-candle-loading {
+    display: grid;
+    min-height: 280px;
+    place-items: center;
+    padding: 24px;
+    color: #a9bdd2;
+    text-align: center;
+}
+
+.three-candle-note {
+    margin: 0;
+    padding: 10px 16px 13px;
+    color: #91a6bc;
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.candle-tooltip {
+    display: grid;
+    min-width: 154px;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid rgba(127, 176, 222, 0.3);
+    border-radius: 9px;
+    background: rgba(8, 20, 35, 0.96);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+    color: #dce8f4;
+    font: 11px/1.35 Inter, sans-serif;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.candle-tooltip strong {
+    margin-bottom: 2px;
+    color: #fff;
+    font-size: 11px;
+}
+
+@media (max-width: 620px) {
+    .three-candle-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 10px 12px;
+    }
+
+    .three-candle-stage {
+        height: 290px;
+    }
+
+    .three-candle-note {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+}

@@ -1,40 +1,50 @@
 
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Line } from "react-chartjs-2";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 import useAsyncData from "../hooks/useAsyncData";
 import useIsLightTheme from "../hooks/useIsLightTheme";
 import { getAnalysis, getStock, getStockHistory } from "../services/marketApi";
 import { changeClass, formatINR, formatPercent, formatVolume } from "../utils/format";
-
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Tooltip,
-    Legend,
-} from "chart.js";
-
 import "./StockDetails.css";
 
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Tooltip,
-    Legend
-);
+const ChartAnimation = lazy(() => import("../Components/ChartAnimation.jsx"));
+const ThreeCandlestickChart = lazy(() => import("../Components/ThreeCandlestickChart.jsx"));
+const TechnicalAnalysis = lazy(() => import("../Components/TechnicalAnalysis.jsx"));
 
+function normalizeOhlcCandle(candle, fallbackTime) {
+    if (!candle || typeof candle !== "object") return null;
+    const open = Number(candle.open);
+    const high = Number(candle.high);
+    const low = Number(candle.low);
+    const close = Number(candle.close);
+
+    if (
+        ![open, high, low, close].every(Number.isFinite) ||
+        low <= 0 ||
+        high < Math.max(open, close) ||
+        low > Math.min(open, close)
+    ) {
+        return null;
+    }
+
+    return {
+        time: candle.time ?? candle.timestamp ?? candle.label ?? fallbackTime,
+        open,
+        high,
+        low,
+        close,
+    };
+}
 
 function StockDetails() {
     const { stockName } = useParams();
     const symbol = String(stockName || "").toUpperCase();
     const isLightMode = useIsLightTheme();
+    const { setCandlestick3DActive } = useOutletContext();
 
     const [period, setPeriod] = useState("1D");
+    const [chartMode, setChartMode] = useState("line");
+    const [chartTab, setChartTab] = useState("chart");
 
     // Everything below comes from the market data layer (services/marketApi.js).
     const { data: stock, loading } = useAsyncData(() => getStock(symbol), [symbol], 15000);
@@ -44,6 +54,55 @@ function StockDetails() {
         15000
     );
     const { data: analysis } = useAsyncData(() => getAnalysis(symbol), [symbol]);
+    const historyCandles = useMemo(
+        () =>
+            Array.isArray(history?.ohlc)
+                ? history.ohlc
+                    .map((candle, index) => normalizeOhlcCandle(candle, index + 1))
+                    .filter(Boolean)
+                    .slice(-120)
+                : [],
+        [history]
+    );
+    const technicalCandles = useMemo(
+        () => Array.isArray(history?.ohlc) ? history.ohlc.slice(-1000) : [],
+        [history]
+    );
+    const sessionCandle = useMemo(
+        () =>
+            stock
+                ? normalizeOhlcCandle({
+                    time: "Current session",
+                    open: stock.open,
+                    high: stock.high,
+                    low: stock.low,
+                    close: stock.price,
+                }, "Current session")
+                : null,
+        [stock]
+    );
+    const chartCandles = useMemo(
+        () => historyCandles.length ? historyCandles : sessionCandle ? [sessionCandle] : [],
+        [historyCandles, sessionCandle]
+    );
+    const ohlcNote = historyCandles.length
+        ? `Showing ${historyCandles.length} OHLC candles for ${period}.`
+        : sessionCandle
+            ? period === "1D"
+                ? "Historical OHLC is unavailable; showing the current session candle."
+                : `OHLC history is unavailable for ${period}; showing the current session candle.`
+            : "OHLC data is unavailable for this stock.";
+
+    useEffect(() => {
+        setCandlestick3DActive(
+            chartTab === "chart" && chartMode === "3d" && chartCandles.length > 0
+        );
+    }, [chartCandles.length, chartMode, chartTab, setCandlestick3DActive]);
+    useEffect(() => () => setCandlestick3DActive(false), [setCandlestick3DActive]);
+
+    const selectChartMode = (mode) => {
+        setChartMode(mode);
+    };
 
     if (loading) {
         return (
@@ -62,71 +121,6 @@ function StockDetails() {
             </div>
         );
     }
-
-    // CHART
-    const chartData = {
-        labels: history?.labels || [],
-
-        datasets: [
-            {
-                label: symbol,
-                data: history?.data || [],
-
-                borderColor: "#2b8cff",
-                backgroundColor: "rgba(43, 140, 255, 0.15)",
-
-                borderWidth: 3,
-                tension: 0.3,
-                pointRadius: 4,
-                pointBackgroundColor: "#2b8cff",
-            },
-        ],
-    };
-
-
-    // CHART OPTIONS
-    // Darker, bold axis labels for better readability.
-    const chartOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-
-        plugins: {
-            legend: {
-                display: false,
-            },
-        },
-
-        scales: {
-            x: {
-                ticks: {
-                    color: isLightMode ? "#334155" : "#cbd5e1",
-                    font: {
-                        size: 13,
-                        weight: "bold",
-                    },
-                },
-
-                grid: {
-                    display: false,
-                },
-            },
-
-            y: {
-                ticks: {
-                    color: isLightMode ? "#334155" : "#cbd5e1",
-                    font: {
-                        size: 13,
-                        weight: "bold",
-                    },
-                },
-
-                grid: {
-                    color: isLightMode ? "#d5deea" : "#1d405c",
-                },
-            },
-        },
-    };
-
 
     return (
         <div className="stock-details">
@@ -150,24 +144,96 @@ function StockDetails() {
 
             {/* PRICE CHART */}
             <div className="chart-card">
-                <div className="chart-tabs">
-                    {["1D", "1W", "1M", "1Y", "5Y"].map((item) => (
-                        <button
-                            key={item}
-                            className={period === item ? "active-chart-tab" : ""}
-                            onClick={() => setPeriod(item)}
-                        >
-                            {item}
-                        </button>
-                    ))}
+                <div className="stock-chart-tabs" role="tablist" aria-label="Stock chart views">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={chartTab === "chart"}
+                        className={chartTab === "chart" ? "active" : ""}
+                        onClick={() => setChartTab("chart")}
+                    >
+                        Price chart
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={chartTab === "technical"}
+                        className={chartTab === "technical" ? "active" : ""}
+                        onClick={() => setChartTab("technical")}
+                    >
+                        Technical analysis
+                    </button>
                 </div>
 
-                <div className="real-chart">
-                    <Line
-                        data={chartData}
-                        options={chartOptions}
-                    />
+                <div className="chart-toolbar">
+                    <div className="chart-tabs" role="group" aria-label="Chart timeframe">
+                        {["1D", "1W", "1M", "1Y", "5Y"].map((item) => (
+                            <button
+                                type="button"
+                                key={item}
+                                className={period === item ? "active-chart-tab" : ""}
+                                aria-pressed={period === item}
+                                onClick={() => setPeriod(item)}
+                            >
+                                {item}
+                            </button>
+                        ))}
+                    </div>
+                    {chartTab === "chart" && (
+                        <div className="chart-view-toggle" role="group" aria-label="Chart visualization">
+                            <button
+                                type="button"
+                                className={chartMode === "line" ? "active" : ""}
+                                aria-pressed={chartMode === "line"}
+                                onClick={() => selectChartMode("line")}
+                            >
+                                Line chart
+                            </button>
+                            <button
+                                type="button"
+                                className={chartMode === "3d" ? "active" : ""}
+                                aria-pressed={chartMode === "3d"}
+                                onClick={() => selectChartMode("3d")}
+                            >
+                                3D candles
+                            </button>
+                        </div>
+                    )}
                 </div>
+
+                {chartTab === "technical" ? (
+                    <Suspense fallback={<div className="technical-analysis-loading">Loading indicators…</div>}>
+                        <TechnicalAnalysis
+                            candles={technicalCandles}
+                            symbol={symbol}
+                            period={period}
+                            light={isLightMode}
+                        />
+                    </Suspense>
+                ) : (
+                    chartMode === "line" ? (
+                        <Suspense fallback={<div className="real-chart" aria-label="Loading chart" />}>
+                            <ChartAnimation
+                                labels={history?.labels || []}
+                                values={history?.data || []}
+                                positive={stock.changePercent >= 0}
+                                light={isLightMode}
+                                period={period}
+                                ohlc={history?.ohlc || []}
+                                ariaLabel={`${symbol} ${period} price history`}
+                            />
+                        </Suspense>
+                    ) : (
+                        <Suspense fallback={<div className="three-candle-loading">Loading 3D candles…</div>}>
+                            <ThreeCandlestickChart
+                                candles={chartCandles}
+                                symbol={symbol}
+                                period={period}
+                                note={ohlcNote}
+                            />
+                        </Suspense>
+                    )
+                )}
             </div>
 
 

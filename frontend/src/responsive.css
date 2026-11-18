@@ -1,0 +1,435 @@
+/* Cross page responsive guardrails. Page specific layouts remain in their own stylesheets. */
+html,
+body,
+#root {
+  min-width: 320px;
+  max-width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.app-layout,
+.app-layout * {
+  min-width: 0;
+}
+
+.app-layout .mobile-menu-toggle,
+.app-layout .mobile-nav-backdrop {
+  display: none;
+}
+
+.app-layout .gcal-agenda {
+  display: none;
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+  .app-layout .dashboard-dashboard-sidebar,
+  .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+    flex-basis: 208px;
+    width: 208px;
+  }
+
+  .app-layout .page-container {
+    padding-right: 28px;
+    padding-left: 28px;
+  }
+}
+
+@media (max-width: 700px) {
+  html.app-shell-active,
+  html.app-shell-active body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.mobile-menu-open {
+    overflow: hidden;
+  }
+
+  .app-layout {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-layout .dashboard-navbar {
+    height: 64px;
+    min-height: 64px;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 0 12px;
+    overflow: visible;
+  }
+
+  .app-layout .mobile-menu-toggle {
+    display: inline-grid;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    padding: 9px;
+    border: 1px solid rgba(117, 157, 193, 0.28);
+    border-radius: 11px;
+    background: transparent;
+    color: inherit;
+  }
+
+  .app-layout .mobile-menu-toggle svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .app-layout .navbar-brand {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .app-layout .navbar-brand img,
+  .app-layout .navbar-brand svg {
+    width: auto;
+    max-width: min(145px, 38vw);
+    max-height: 38px;
+  }
+
+  .app-layout .dashboard-navbar .theme-toggle {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 9px;
+  }
+
+  .app-layout .dashboard-navbar .notification-wrapper,
+  .app-layout .dashboard-navbar .profile-menu {
+    margin: 0;
+  }
+
+  .app-layout .profile-menu-trigger {
+    min-height: 42px;
+    padding: 3px;
+  }
+
+  .app-layout .profile-menu-trigger-name {
+    display: none;
+  }
+
+  .app-layout .dashboard-body {
+    display: block;
+    width: 100%;
+    height: calc(100dvh - 64px);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-layout .dashboard-dashboard-sidebar,
+  .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar {
+    position: fixed;
+    z-index: 1501;
+    inset: 64px auto 0 0;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: min(84vw, 304px);
+    min-width: 0;
+    height: auto;
+    max-height: calc(100dvh - 64px);
+    padding: 18px 14px calc(18px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-right: 1px solid #203d56;
+    border-bottom: 0;
+    box-shadow: 18px 0 44px rgba(0, 0, 0, 0.26);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 220ms ease, visibility 220ms ease;
+  }
+
+  .app-layout.mobile-nav-open .dashboard-dashboard-sidebar {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .app-layout.sidebar-collapsed .sidebar-link-label {
+    display: inline;
+  }
+
+  .app-layout .sidebar-toggle {
+    display: none;
+  }
+
+  .app-layout .sidebar-navigation {
+    flex: 1 0 auto;
+    gap: 5px;
+  }
+
+  .app-layout .sidebar-navigation a,
+  .app-layout .dashboard-dashboard-sidebar-bottom a {
+    min-height: 50px;
+    padding: 6px 10px;
+    white-space: normal;
+  }
+
+  .app-layout.sidebar-collapsed .sidebar-navigation a,
+  .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar-bottom a {
+    justify-content: flex-start;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .app-layout.sidebar-collapsed .dashboard-dashboard-sidebar-bottom {
+    display: flex;
+  }
+
+  .app-layout .dashboard-dashboard-sidebar-bottom {
+    display: flex;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(117, 157, 193, 0.2);
+  }
+
+  .app-layout .mobile-nav-backdrop {
+    position: fixed;
+    z-index: 1500;
+    inset: 64px 0 0;
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: rgba(2, 8, 16, 0.56);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  .app-layout.mobile-nav-open .mobile-nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-layout .app-layout-content {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: auto;
+  }
+
+  .app-layout .page-container {
+    width: 100%;
+    max-width: 100%;
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+
+  .app-layout .page-container :is(
+    .summary-grid,
+    .dashboard-page .lower-grid,
+    .markets-page .indices-grid,
+    .portfolio-summary,
+    .profile-layout,
+    .profile-grid,
+    .notifications-grid,
+    .gcal-split
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-layout :is(.chart-card, .ai-chart-card, .holdings-card, .panel, .gcal-news, .gcal-side) {
+    max-width: 100%;
+  }
+
+  .app-layout :is(canvas, .tv-lightweight-charts, .chart-container, .stock-chart) {
+    max-width: 100%;
+  }
+
+  .app-layout :is(input, select, textarea) {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .app-layout :is(button, .button, input[type="submit"]) {
+    min-height: 42px;
+  }
+
+  .app-layout .gcal-split {
+    display: grid;
+  }
+
+  .app-layout .gcal-page .gcal-grid {
+    grid-auto-rows: minmax(60px, auto);
+  }
+
+  .app-layout .gcal-page .gcal-cell {
+    min-height: 60px;
+    padding: 4px;
+  }
+
+  .app-layout .gcal-page .gcal-chip {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-layout .gcal-agenda {
+    display: block;
+    margin-top: 20px;
+    padding: 16px;
+    border: 1px solid var(--eq-border);
+    border-radius: 14px;
+    background: var(--eq-card);
+  }
+
+  .app-layout .gcal-agenda h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+  }
+
+  .app-layout .gcal-agenda ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .app-layout .gcal-agenda li {
+    display: grid;
+    grid-template-columns: minmax(78px, 0.6fr) minmax(0, 1.4fr);
+    gap: 10px;
+    align-items: start;
+    padding: 10px 0;
+    border-top: 1px solid var(--eq-border);
+  }
+
+  .app-layout .gcal-agenda time {
+    color: var(--eq-muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .app-layout .gcal-agenda li button {
+    display: grid;
+    gap: 4px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--eq-text);
+    text-align: left;
+  }
+
+  .app-layout .gcal-agenda li button span,
+  .app-layout .gcal-agenda > p {
+    color: var(--eq-muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .app-layout .gcal-toast {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-layout .dashboard-navbar {
+    gap: 7px;
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .app-layout .mobile-menu-toggle,
+  .app-layout .dashboard-navbar .theme-toggle {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .app-layout .profile-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-layout .page-container {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-page .landing-shell {
+    width: calc(100% - 28px);
+  }
+
+  .login-page .login-card {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .login-page .login-tagline {
+    font-size: clamp(32px, 9.2vw, 39px);
+    overflow-wrap: anywhere;
+  }
+
+  .login-page .market-glance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .app-layout .dashboard-navbar {
+    gap: 5px;
+  }
+
+  .app-layout .navbar-brand img,
+  .app-layout .navbar-brand svg {
+    max-width: 116px;
+  }
+
+  .app-layout .notification-button {
+    width: 36px;
+    height: 40px;
+  }
+
+  .login-page .landing-shell {
+    width: calc(100% - 24px);
+  }
+
+  .login-page .login-card {
+    padding: 20px 15px;
+  }
+
+  .login-page .login-tagline {
+    font-size: 31px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout .dashboard-dashboard-sidebar,
+  .app-layout .mobile-nav-backdrop {
+    transition: none;
+  }
+}
