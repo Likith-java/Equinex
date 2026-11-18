@@ -27,6 +27,16 @@ function IndexDetails() {
     );
   }
 
+  if (!Number.isFinite(index.value)) {
+    return (
+      <div className="index-details-page">
+        <Link to="/markets" className="index-back-button">â† Back to Markets</Link>
+        <h1>{name}</h1>
+        <p>Upstox does not currently provide a live quote for this index.</p>
+      </div>
+    );
+  }
+
   const path = pointsToPath(index.trend, 600, 160, 14);
   const rising = index.changePercent >= 0;
   const color = rising ? "#00d897" : "#f0616d";

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import MarketDataContext from "../contexts/MarketDataContext.js";
-import { getLiveIndices, PRIMARY_MARKET_INDEX_NAMES } from "../services/marketApi";
+import { getLiveIndices, getMarketStatus, PRIMARY_MARKET_INDEX_NAMES } from "../services/marketApi";
 
 function createEmptyIndex(name) {
   return {
@@ -27,10 +27,11 @@ function createInitialMarketData() {
 
 export function MarketDataProvider({ children }) {
   const { pathname } = useLocation();
-  const shouldLoadMarketData = ["/", "/login"].includes(pathname);
+  const shouldLoadMarketData = ["/", "/login", "/dashboard", "/markets"].includes(pathname);
   const [marketData, setMarketData] = useState(createInitialMarketData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [marketStatus, setMarketStatus] = useState({ connected: false, message: "Checking Upstox market data connection." });
   const [selectedIndexName, setSelectedIndexName] = useState(PRIMARY_MARKET_INDEX_NAMES[0]);
   const [marketOverviewRequested, setMarketOverviewRequested] = useState(false);
 
@@ -45,9 +46,13 @@ export function MarketDataProvider({ children }) {
       inFlight = true;
 
       try {
-        const nextMarketData = await getLiveIndices();
+        const [nextMarketData, nextStatus] = await Promise.all([
+          getLiveIndices(),
+          getMarketStatus().catch(() => ({ connected: false, message: "The Equinex market data service is unavailable." })),
+        ]);
         if (!active) return;
         setMarketData(nextMarketData);
+        setMarketStatus(nextStatus);
         setError(nextMarketData.unavailableReason ? "Market data is currently unavailable." : null);
       } catch (loadError) {
         console.error("Could not load market indices:", loadError);
@@ -85,6 +90,7 @@ export function MarketDataProvider({ children }) {
       updatedAt: marketData.updatedAt,
       loading,
       error,
+      marketStatus,
       selectedIndexName,
       selectedIndex,
       selectIndex,
@@ -97,6 +103,7 @@ export function MarketDataProvider({ children }) {
       marketData.updatedAt,
       loading,
       error,
+      marketStatus,
       selectedIndexName,
       selectedIndex,
       selectIndex,

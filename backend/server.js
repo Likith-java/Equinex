@@ -1,14 +1,23 @@
 import dotenv from "dotenv";
 import { fileURLToPath } from "node:url";
+import { createServer } from "node:http";
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import marketRoutes from "./routes/marketRoutes.js";
+import portfolioRoutes from "./routes/portfolioRoutes.js";
+import { attachMarketSocketService } from "./services/marketSocketService.js";
+import { UpstoxError } from "./services/upstoxService.js";
 
 // Resolve configuration beside this server file, whether it is launched from
 // the backend directory or from the repository root.
-dotenv.config({ path: fileURLToPath(new URL("./.env", import.meta.url)) });
+dotenv.config({
+  path: fileURLToPath(new URL("./.env", import.meta.url)),
+  // In local development, prefer the backend's own .env over stale shell values.
+  override: process.env.NODE_ENV !== "production",
+});
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -67,6 +76,32 @@ setInterval(() => {
 }, WINDOW_MS).unref();
 
 app.use("/api/auth", authRoutes);
+const marketRequests = new Map();
+const MARKET_WINDOW_MS = 60_000;
+const MAX_MARKET_REQUESTS = 120;
+app.use("/api/market", (req, res, next) => {
+  const now = Date.now();
+  const key = req.ip;
+  const entry = marketRequests.get(key);
+  if (!entry || now - entry.startedAt >= MARKET_WINDOW_MS) {
+    marketRequests.set(key, { startedAt: now, count: 1 });
+    return next();
+  }
+  if (entry.count >= MAX_MARKET_REQUESTS) {
+    res.set("Retry-After", String(Math.ceil((MARKET_WINDOW_MS - (now - entry.startedAt)) / 1000)));
+    return res.status(429).json({ ok: false, message: "Too many market-data requests. Please retry shortly." });
+  }
+  entry.count += 1;
+  return next();
+});
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of marketRequests) {
+    if (now - entry.startedAt >= MARKET_WINDOW_MS) marketRequests.delete(key);
+  }
+}, MARKET_WINDOW_MS).unref();
+app.use("/api/market", marketRoutes);
+app.use("/api/portfolio", portfolioRoutes);
 
 app.get("/api/health", (_req, res) => {
   const states = { 0: "disconnected", 1: "connected", 2: "connecting", 3: "disconnecting" };
@@ -92,6 +127,12 @@ app.get("/", (_req, res) => res.json({
 
 app.use((_req, res) => res.status(404).json({ ok: false, message: "Endpoint not found." }));
 app.use((error, _req, res, _next) => {
+  if (error instanceof UpstoxError) {
+    return res.status(error.status).json({ ok: false, code: error.code, message: error.message });
+  }
+  if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
+    return res.status(error.status).json({ ok: false, message: error.message });
+  }
   if (error.message === "Origin is not allowed by CORS.") {
     return res.status(403).json({ ok: false, message: "This frontend origin is not allowed." });
   }
@@ -106,4 +147,6 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error("[Config] JWT_SECRET is missing or too short (minimum 32 characters).");
 }
 connectDB();
-app.listen(PORT, () => console.log(`[Server] Equinex API listening on http://localhost:${PORT}`));
+const server = createServer(app);
+attachMarketSocketService(server);
+server.listen(PORT, () => console.log(`[Server] Equinex API listening on http://localhost:${PORT}`));

@@ -69,6 +69,7 @@ function Login() {
   const {
     indices: marketIndices,
     loading: marketLoading,
+    marketStatus,
     selectedIndexName,
     selectIndex,
     requestMarketOverview,
@@ -292,6 +293,9 @@ function Login() {
                   <div>
                     <span className="market-glance-eyebrow">INDIAN INDICES</span>
                     <h2 id="market-glance-title">Market Glance</h2>
+                    <p className="market-glance-status" role="status">
+                      {marketStatus.connected ? "Live data from Upstox" : marketStatus.message}
+                    </p>
                   </div>
                 </div>
 

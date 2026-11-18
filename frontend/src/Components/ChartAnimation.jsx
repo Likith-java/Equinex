@@ -4,6 +4,7 @@ import {
   ColorType,
   createChart,
   createSeriesMarkers,
+  HistogramSeries,
   LineSeries,
 } from "lightweight-charts";
 import { formatOhlcTime, normalizeOhlcCandles } from "../technical-analysis/candles.js";
@@ -45,6 +46,7 @@ export default function ChartAnimation({
   const containerRef = useRef(null);
   const chartRef = useRef(null);
   const seriesRef = useRef(null);
+  const volumeSeriesRef = useRef(null);
   const overlaySeriesRef = useRef(new Map());
   const markerApiRef = useRef(null);
   const animationRef = useRef(0);
@@ -129,6 +131,14 @@ export default function ChartAnimation({
     });
     chartRef.current = chart;
     seriesRef.current = series;
+    const volumeSeries = chart.addSeries(HistogramSeries, {
+      priceScaleId: "volume",
+      priceFormat: { type: "volume" },
+      lastValueVisible: false,
+      priceLineVisible: false,
+    });
+    chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    volumeSeriesRef.current = volumeSeries;
     overlaySeriesRef.current = overlaySeries;
     markerApiRef.current = createSeriesMarkers(series, []);
 
@@ -137,6 +147,7 @@ export default function ChartAnimation({
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
+      volumeSeriesRef.current = null;
       overlaySeriesRef.current = new Map();
       markerApiRef.current = null;
     };
@@ -144,12 +155,26 @@ export default function ChartAnimation({
 
   useEffect(() => {
     const series = seriesRef.current;
+    const volumeSeries = volumeSeriesRef.current;
     const chart = chartRef.current;
-    if (!series || !chart) return undefined;
+    if (!series || !volumeSeries || !chart) return undefined;
 
     window.cancelAnimationFrame(animationRef.current);
     series.setData([]);
+    volumeSeries.setData([]);
     if (!chartData.length) return undefined;
+    const rawCandles = ohlc.map((candle) => ({
+      volume: Number(candle.volume),
+      open: Number(candle.open),
+      close: Number(candle.close),
+    })).filter((candle) => Number.isFinite(candle.volume) && candle.volume >= 0 && Number.isFinite(candle.open) && Number.isFinite(candle.close));
+    if (rawCandles.length === chartData.length) {
+      volumeSeries.setData(rawCandles.map((candle, index) => ({
+        time: chartData[index].time,
+        value: candle.volume,
+        color: candle.close >= candle.open ? "rgba(0, 192, 135, 0.32)" : "rgba(255, 77, 109, 0.32)",
+      })));
+    }
     overlays.forEach((overlay) => {
       const overlaySeries = overlaySeriesRef.current.get(overlay.id);
       if (!overlaySeries) return;
@@ -188,7 +213,7 @@ export default function ChartAnimation({
     animationRef.current = window.requestAnimationFrame(drawNext);
 
     return () => window.cancelAnimationFrame(animationRef.current);
-  }, [chartData, overlays, period, reduceMotion, technicalAnalysis]);
+  }, [chartData, ohlc, overlays, period, reduceMotion, technicalAnalysis]);
 
   return (
     <>

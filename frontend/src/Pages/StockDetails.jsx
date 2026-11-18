@@ -115,8 +115,8 @@ function StockDetails() {
     if (!stock) {
         return (
             <div className="stock-details">
-                <h1>Stock not found</h1>
-                <p>We could not find "{symbol}". Try searching from the Markets page.</p>
+                <h1>Live quote unavailable</h1>
+                <p>Upstox did not return a current quote for "{symbol}". Check the connection or choose another instrument.</p>
                 <Link to="/markets">← Back to Markets</Link>
             </div>
         );
@@ -167,7 +167,7 @@ function StockDetails() {
 
                 <div className="chart-toolbar">
                     <div className="chart-tabs" role="group" aria-label="Chart timeframe">
-                        {["1D", "1W", "1M", "1Y", "5Y"].map((item) => (
+                        {["1D", "1W", "1M", "3M", "6M", "1Y"].map((item) => (
                             <button
                                 type="button"
                                 key={item}
@@ -323,7 +323,7 @@ function StockDetails() {
                         </div>
                     </>
                 ) : (
-                    <p>Loading analysis...</p>
+                    <p>AI analysis is unavailable until an analysis service is configured.</p>
                 )}
             </div>
 

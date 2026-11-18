@@ -1,9 +1,9 @@
 import "./Markets.css";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sparkline from "../Components/Sparkline";
 import useAsyncData from "../hooks/useAsyncData";
-import { getIndices, getStocks } from "../services/marketApi";
+import { getIndices, getStocks, searchStocks } from "../services/marketApi";
 import { changeClass, formatINR, formatNumber, formatPercent } from "../utils/format";
 import AnimatedStockCard from "../Components/AnimatedStockCard";
 
@@ -12,12 +12,34 @@ const GlobalMarketsGlobe = lazy(() => import("../Components/GlobalMarketsGlobe.j
 function Markets() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
   const { data: stocks, loading } = useAsyncData(getStocks, [], 15000);
   const { data: indices } = useAsyncData(getIndices, [], 15000);
 
+  useEffect(() => {
+    const query = search.trim();
+    if (query.length < 2) {
+      setSearchResults(null);
+      setSearching(false);
+      setSearchError("");
+      return undefined;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      searchStocks(query)
+        .then((results) => { if (active) { setSearchResults(results); setSearchError(""); } })
+        .catch((error) => { if (active) { setSearchResults([]); setSearchError(error.message); } })
+        .finally(() => { if (active) setSearching(false); });
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [search]);
+
   const query = search.trim().toLowerCase();
-  const filteredStocks = (stocks || []).filter(
+  const filteredStocks = (searchResults || (stocks || [])).filter(
     (stock) =>
       stock.symbol.toLowerCase().includes(query) ||
       stock.company.toLowerCase().includes(query)
@@ -46,8 +68,8 @@ function Markets() {
         <h2>Popular Stocks</h2>
 
         <div className="stock-list">
-          {loading ? (
-            <div className="no-results">Loading stocks...</div>
+          {loading || searching ? (
+            <div className="no-results">Loading live stock quotes...</div>
           ) : filteredStocks.length > 0 ? (
             filteredStocks.map((stock, index) => (
               <AnimatedStockCard className="stock-row" key={stock.symbol} delay={index * 0.02}>
@@ -56,17 +78,17 @@ function Markets() {
                   <span>{stock.exchange}</span>
                 </div>
 
-                <div>{formatINR(stock.price)}</div>
+                <div>{Number.isFinite(stock.price) ? formatINR(stock.price) : "Unavailable"}</div>
 
-                <div className={changeClass(stock.changePercent)}>
-                  {formatPercent(stock.changePercent)}
+                <div className={Number.isFinite(stock.changePercent) ? changeClass(stock.changePercent) : ""}>
+                  {Number.isFinite(stock.changePercent) ? formatPercent(stock.changePercent) : "No live quote"}
                 </div>
 
                 <button onClick={() => navigate(`/stock/${stock.symbol}`)}>View</button>
               </AnimatedStockCard>
             ))
           ) : (
-            <div className="no-results">No stocks found.</div>
+            <div className="no-results">{searchError || (stocks ? "No live quotes are available for this search." : "Live market data is unavailable.")}</div>
           )}
         </div>
       </section>
@@ -84,9 +106,9 @@ function Markets() {
               >
                 <div>
                   <span className="index-name">{index.name}</span>
-                  <h3>{formatNumber(index.value)}</h3>
-                  <p className={changeClass(index.changePercent)}>
-                    {formatPercent(index.changePercent)}
+                  <h3>{Number.isFinite(index.value) ? formatNumber(index.value) : "Unavailable"}</h3>
+                  <p className={Number.isFinite(index.changePercent) ? changeClass(index.changePercent) : ""}>
+                    {Number.isFinite(index.changePercent) ? formatPercent(index.changePercent) : "No live quote"}
                   </p>
                 </div>
 

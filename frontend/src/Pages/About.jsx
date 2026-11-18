@@ -175,16 +175,16 @@ function About() {
           <div className="about-section-heading">
             <div className="about-section-index">03 <span>PLATFORM FEATURES</span></div>
             <h2>Useful tools for a more complete market view.</h2>
-            <p>Explore the capabilities available in the current Equinex demo.</p>
+            <p>Explore the capabilities available in the Equinex platform.</p>
           </div>
           <div className="about-detail-grid">
             <article><span>01 / EXPLORE</span><h3>Markets &amp; indices</h3><p>Browse Indian equities and major indices, with stock details and interactive charts.</p></article>
-            <article><span>02 / UNDERSTAND</span><h3>AI Analyzer</h3><p>Review demo trend, confidence and risk signals alongside a short market insight.</p></article>
-            <article><span>03 / TRACK</span><h3>Portfolio &amp; history</h3><p>Maintain demo holdings, revisit saved analyses and compare portfolio performance.</p></article>
+            <article><span>02 / UNDERSTAND</span><h3>AI Analyzer</h3><p>Connect an analysis service to review trend, confidence and risk signals alongside market context.</p></article>
+            <article><span>03 / TRACK</span><h3>Portfolio &amp; history</h3><p>Record holdings and trades in your MongoDB-backed portfolio, then follow their live value when quotes are available.</p></article>
             <article><span>04 / FOLLOW</span><h3>Market context</h3><p>Keep up with calendar events, market news and changes since a previous stock visit.</p></article>
           </div>
           <p className="about-data-disclosure">
-            Equinex is a demo project: built-in prices, analysis, news and events are illustrative—not live market data or financial advice.
+            Market quotes are sourced from Upstox when connected. AI analysis, news, and calendar event providers are not currently connected. Equinex is for informational use and is not financial advice.
           </p>
         </section>
 
@@ -193,9 +193,8 @@ function About() {
             <div className="about-section-index">04 <span>CURRENT PLATFORM</span></div>
             <h2 id="equinex-work-title">Equinex Work</h2>
             <p>
-              Explore the tools available in the current Equinex frontend. Some
-              market, analysis, and news content may use illustrative sample
-              data when a backend service is not configured.
+              Explore the tools available in Equinex. Market quotes are supplied
+              by Upstox when connected; unavailable data is shown clearly.
             </p>
           </div>
           <div className="about-detail-grid about-work-grid">
@@ -210,8 +209,8 @@ function About() {
               <p>
                 Browse supported Indian indices and stock pages with available
                 quote, daily movement, and chart views. Values come from the
-                configured market service when available; the bundled fallback
-                is illustrative, not live market data.
+                Upstox when the backend is authorized. No sample prices are
+                substituted when live quote data is unavailable.
               </p>
             </article>
             <article>
@@ -225,8 +224,8 @@ function About() {
               <p>
                 For supported symbols, the analyzer presents trend, confidence,
                 risk, and insight fields returned by its analysis service.
-                Without a configured service, built-in responses are illustrative
-                samples—not verified live AI analysis.
+                The AI analysis service is not currently configured, so Equinex
+                reports analysis as unavailable.
               </p>
             </article>
             <article>
@@ -283,9 +282,8 @@ function About() {
               <h3>Browse news and market events</h3>
               <p>
                 Review the market-news feed and calendar items supplied by the
-                configured news and events endpoints. When no backend is
-                configured, bundled sample stories and events are shown instead
-                of live updates.
+                configured news and events endpoints. Those providers are not
+                currently connected, so no sample headlines or events are shown.
               </p>
             </article>
           </div>
@@ -309,9 +307,9 @@ function About() {
             <h2>A few things to know.</h2>
           </div>
           <div className="about-faq-list">
-            <details><summary>Is Equinex showing live market data?</summary><p>No. The current project runs on built-in demonstration data unless a backend API is configured. Demo data is not real market information.</p></details>
+            <details><summary>Is Equinex showing live market data?</summary><p>Equinex uses Upstox quotes when the backend is connected and authorized. If the service cannot provide a quote, the app shows that the data is unavailable.</p></details>
             <details><summary>Is Equinex financial advice?</summary><p>No. Its analytical features are for exploration and context only. They do not replace independent research or professional advice.</p></details>
-            <details><summary>Can Equinex connect to a backend?</summary><p>Yes. The frontend supports a configurable API base URL; see the project README for the backend contract and setup details.</p></details>
+            <details><summary>Can Equinex connect to a backend?</summary><p>Yes. The Express backend connects Upstox market data to the dashboard and stores authenticated portfolio holdings and transactions in MongoDB.</p></details>
           </div>
         </section>
       </main>
