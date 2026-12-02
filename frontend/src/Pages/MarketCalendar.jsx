@@ -275,7 +275,7 @@ const deleteNote = async (id) => {
                 <div className="gcal-legend">
                     <span><i className="blue" /> Earnings</span>
                     <span><i className="green" /> Dividend</span>
-                    
+
                     <span><i className="note" /> My notes</span>
                 </div>
             </section>
