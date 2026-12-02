@@ -1,3 +1,4 @@
+// Backend server for Equinex stock trading platform
 import dotenv from "dotenv";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
@@ -7,9 +8,13 @@ import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import marketRoutes from "./routes/marketRoutes.js";
+import indicesRoutes from "./routes/indicesRoutes.js";
 import portfolioRoutes from "./routes/portfolioRoutes.js";
+import stockRoutes from "./routes/stockRoutes.js";
+import upstoxRoutes from "./routes/upstoxRoutes.js";
+import { MarketDataError } from "./services/marketData/marketDataProvider.js";
+import { initializeUpstoxToken, UpstoxError } from "./services/upstoxService.js";
 import { attachMarketSocketService } from "./services/marketSocketService.js";
-import { UpstoxError } from "./services/upstoxService.js";
 
 // Resolve configuration beside this server file, whether it is launched from
 // the backend directory or from the repository root.
@@ -24,6 +29,11 @@ const PORT = Number(process.env.PORT) || 5000;
 const allowedOrigins = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  // Extra ports in case Vite picks an alternate port during development
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
+  "http://localhost:5175",
+  "http://127.0.0.1:5175",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
   ...(process.env.FRONTEND_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean),
@@ -89,7 +99,7 @@ app.use("/api/market", (req, res, next) => {
   }
   if (entry.count >= MAX_MARKET_REQUESTS) {
     res.set("Retry-After", String(Math.ceil((MARKET_WINDOW_MS - (now - entry.startedAt)) / 1000)));
-    return res.status(429).json({ ok: false, message: "Too many market-data requests. Please retry shortly." });
+    return res.status(429).json({ success: false, data: null, error: "Too many market-data requests. Please retry shortly.", status: "unavailable" });
   }
   entry.count += 1;
   return next();
@@ -101,7 +111,10 @@ setInterval(() => {
   }
 }, MARKET_WINDOW_MS).unref();
 app.use("/api/market", marketRoutes);
+app.use("/api/indices", indicesRoutes);
 app.use("/api/portfolio", portfolioRoutes);
+app.use("/api/stocks", stockRoutes);
+app.use("/api/upstox", upstoxRoutes);
 
 app.get("/api/health", (_req, res) => {
   const states = { 0: "disconnected", 1: "connected", 2: "connecting", 3: "disconnecting" };
@@ -125,13 +138,25 @@ app.get("/", (_req, res) => res.json({
   },
 }));
 
-app.use((_req, res) => res.status(404).json({ ok: false, message: "Endpoint not found." }));
-app.use((error, _req, res, _next) => {
+app.use((req, res) => req.originalUrl.startsWith("/api/market")
+  ? res.status(404).json({ success: false, data: null, error: "Market data endpoint not found.", status: "unavailable" })
+  : res.status(404).json({ ok: false, message: "Endpoint not found." }));
+app.use((error, req, res, _next) => {
+  const marketRequest = req.originalUrl.startsWith("/api/market");
+  if (error instanceof MarketDataError) {
+    return res.status(error.status).json(marketRequest
+      ? { success: false, data: null, error: error.message, code: error.code, status: "unavailable" }
+      : { ok: false, code: error.code, message: error.message });
+  }
   if (error instanceof UpstoxError) {
-    return res.status(error.status).json({ ok: false, code: error.code, message: error.message });
+    return res.status(error.status).json(marketRequest
+      ? { success: false, data: null, error: error.message, code: error.code, status: "unavailable" }
+      : { ok: false, code: error.code, message: error.message });
   }
   if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
-    return res.status(error.status).json({ ok: false, message: error.message });
+    return res.status(error.status).json(marketRequest
+      ? { success: false, data: null, error: error.message, status: "unavailable" }
+      : { ok: false, message: error.message });
   }
   if (error.message === "Origin is not allowed by CORS.") {
     return res.status(403).json({ ok: false, message: "This frontend origin is not allowed." });
@@ -140,13 +165,75 @@ app.use((error, _req, res, _next) => {
     return res.status(413).json({ ok: false, message: "Request body is too large." });
   }
   console.error("Request error:", error.message);
-  return res.status(500).json({ ok: false, message: "An internal server error occurred." });
+  return res.status(500).json(marketRequest
+    ? { success: false, data: null, error: "Market data unavailable.", status: "unavailable" }
+    : { ok: false, message: "An internal server error occurred." });
 });
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error("[Config] JWT_SECRET is missing or too short (minimum 32 characters).");
 }
-connectDB();
-const server = createServer(app);
-attachMarketSocketService(server);
-server.listen(PORT, () => console.log(`[Server] Equinex API listening on http://localhost:${PORT}`));
+if (!process.env.INDIANAPI_KEY?.trim()) console.warn("[Config] Market data API is not configured. Add INDIANAPI_KEY to backend/.env.");
+async function startServer() {
+  await connectDB();
+  await initializeUpstoxToken();
+  const server = createServer(app);
+  attachMarketSocketService(server);
+
+  // Graceful listen with retry for watcher / hot-reload environments.
+  // On Windows, node --watch spawns the replacement process before the previous
+  // process has finished releasing port 5000. Retrying with a short backoff allows
+  // the dying process to exit without crashing node --watch.
+  const listenWithRetry = (retriesLeft = 10, delayMs = 300) => {
+    const onError = (error) => {
+      server.removeListener("listening", onListening);
+      if (error.code === "EADDRINUSE" && retriesLeft > 0) {
+        console.warn(`[Server] Port ${PORT} busy, waiting for watcher restart to release port (${retriesLeft} retries left)...`);
+        setTimeout(() => listenWithRetry(retriesLeft - 1, delayMs), delayMs);
+      } else {
+        if (error.code === "EADDRINUSE") {
+          console.error(`[Server] Port ${PORT} is already in use. Stop any process already on port ${PORT} and try again.`);
+        } else {
+          console.error("[Server] Server error:", error.message || error);
+        }
+        process.exit(1);
+      }
+    };
+    const onListening = () => {
+      server.removeListener("error", onError);
+      console.log(`[Server] Equinex API listening on http://localhost:${PORT}`);
+    };
+
+    server.once("error", onError);
+    server.once("listening", onListening);
+    server.listen(PORT, "0.0.0.0");
+  };
+
+  listenWithRetry();
+
+  // Graceful shutdown — called by SIGTERM (node --watch restart) and SIGINT (Ctrl-C).
+  // We MUST call process.exit() after closing so the port is freed before the
+  // watcher spawns the next instance; without it the process idles and keeps the
+  // port bound, causing EADDRINUSE on every hot-reload.
+  let shuttingDown = false;
+  const shutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[Server] ${signal} received — shutting down gracefully.`);
+    server.close(() => {
+      mongoose.connection
+        .close(false)
+        .catch(() => {})
+        .finally(() => process.exit(0));
+    });
+    // Safety net: if the server doesn't close in 5 s, force-exit.
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT",  () => shutdown("SIGINT"));
+}
+
+startServer().catch((error) => {
+  console.error("[Server] Startup failed:", error?.stack || error?.message || error);
+  process.exit(1);
+});

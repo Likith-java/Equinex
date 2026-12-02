@@ -1,100 +1,86 @@
-import crypto from "node:crypto";
 import {
-  createUpstoxAuthorization,
-  exchangeUpstoxCode,
-  getHistoricalCandles,
   getMarketIndices,
+  getHistoricalCandles,
   getPopularStocks,
   getInstrumentQuotes,
-  getUpstoxStatus,
+  getMarketStatus as getProviderStatus,
   resolveInstrument,
   searchInstruments,
-  UpstoxError,
   getStockQuote,
-} from "../services/upstoxService.js";
-import { issueMarketSocketTicket } from "../services/marketSocketService.js";
-
-const oauthStates = new Map();
+  getMovers,
+  getMostActive,
+  MarketDataError,
+  UpstoxError,
+} from "../services/marketData/marketDataProvider.js";
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+const isAvailable = (data) => Array.isArray(data)
+  ? data.some((item) => item?.available !== false && (Number.isFinite(item?.price) || Number.isFinite(item?.value) || Number.isFinite(item?.changePercent) || Number.isFinite(item?.percentChange)))
+  : Boolean(data && (Number.isFinite(data.price) || Number.isFinite(data.value) || data.points?.length || data.ohlc?.length || data.gainers?.length || data.losers?.length || data.stocks?.length));
+const sendMarketData = (res, data) => res.json({ success: true, data, timestamp: new Date().toISOString(), source: "MarketData", status: isAvailable(data) ? "available" : "unavailable" });
+const sendStockData = (res, data) => res.json({ success: true, data, timestamp: new Date().toISOString(), source: "MarketData", status: isAvailable(data) ? "available" : "unavailable" });
 
-export const getMarketStatus = (_req, res) => res.json(getUpstoxStatus());
+export const getMarketStatus = (_req, res) => res.json(getProviderStatus());
 
 export const getIndices = asyncRoute(async (_req, res) => {
   const data = await getMarketIndices();
-  res.json({ success: true, data, updatedAt: new Date().toISOString() });
+  sendMarketData(res, data);
 });
 
 export const getStocks = asyncRoute(async (_req, res) => {
-  res.json(await getPopularStocks());
+  sendStockData(res, await getPopularStocks());
 });
 
 export const searchStocks = asyncRoute(async (req, res) => {
   const q = String(req.query.q || "").trim();
-  if (q.length > 80) return res.status(400).json({ ok: false, message: "Search query is too long." });
-  res.json(await searchInstruments(q));
+  if (q.length > 80) return res.status(400).json({ success: false, data: null, error: "Search query is too long.", status: "unavailable" });
+  sendStockData(res, await searchInstruments(q));
 });
 
 export const getStock = asyncRoute(async (req, res) => {
-  res.json(await getStockQuote(req.params.symbol));
+  sendStockData(res, await getStockQuote(req.params.symbol, String(req.query.instrumentKey || "")));
 });
 
 export const getQuotes = asyncRoute(async (req, res) => {
-  res.json(await getInstrumentQuotes(req.body?.instrumentKeys || String(req.query.instrumentKeys || "").split(",").filter(Boolean)));
+  sendStockData(res, await getInstrumentQuotes(req.body?.instrumentKeys || String(req.query.instrumentKeys || "").split(",").filter(Boolean)));
 });
 
 export const getGainers = asyncRoute(async (_req, res) => {
-  const stocks = (await getPopularStocks()).filter((stock) => Number.isFinite(stock.changePercent) && stock.changePercent > 0).sort((a, b) => b.changePercent - a.changePercent);
-  res.json({ stocks });
+  sendStockData(res, { stocks: (await getMovers()).gainers });
 });
 
 export const getLosers = asyncRoute(async (_req, res) => {
-  const stocks = (await getPopularStocks()).filter((stock) => Number.isFinite(stock.changePercent) && stock.changePercent < 0).sort((a, b) => a.changePercent - b.changePercent);
-  res.json({ stocks });
+  sendStockData(res, { stocks: (await getMovers()).losers });
 });
+
+export const getMostActiveRoute = asyncRoute(async (_req, res) => sendStockData(res, { stocks: await getMostActive() }));
+export const getMoversRoute = asyncRoute(async (_req, res) => sendStockData(res, await getMovers()));
 
 export const getHistoryByInstrument = asyncRoute(async (req, res) => {
   const period = String(req.query.period || "1D").toUpperCase();
-  if (!["1D", "1W", "1M", "3M", "6M", "1Y"].includes(period)) return res.status(400).json({ ok: false, message: "Period must be 1D, 1W, 1M, 3M, 6M, or 1Y." });
+  if (!["1D", "1W", "1M", "3M", "6M", "1Y"].includes(period)) return res.status(400).json({ success: false, data: null, error: "Period must be 1D, 1W, 1M, 3M, 6M, or 1Y.", status: "unavailable" });
   const instrumentKey = req.params.instrumentKey;
   const instrument = await verifyPortfolioInstrument("", instrumentKey);
-  res.json(await getHistoricalCandles(instrument.trading_symbol, period, instrumentKey));
+  sendStockData(res, await getHistoricalCandles(instrument.trading_symbol, period, instrumentKey));
 });
 
 export const getStockHistory = asyncRoute(async (req, res) => {
   const period = String(req.query.period || "1D").toUpperCase();
-  if (!["1D", "1W", "1M", "3M", "6M", "1Y"].includes(period)) {
-    return res.status(400).json({ ok: false, message: "Period must be 1D, 1W, 1M, 3M, 6M, or 1Y." });
+  if (!["1D", "1W", "1M", "3M", "6M", "1Y", "5Y"].includes(period)) {
+    return res.status(400).json({ success: false, data: null, error: "Period must be 1D, 1W, 1M, 3M, 6M, or 1Y.", status: "unavailable" });
   }
-  res.json(await getHistoricalCandles(req.params.symbol, period, String(req.query.instrumentKey || "")));
+  sendStockData(res, await getHistoricalCandles(req.params.symbol, period, String(req.query.instrumentKey || "")));
 });
-
-export const startUpstoxAuthorization = asyncRoute(async (_req, res) => {
-  const state = crypto.randomBytes(32).toString("hex");
-  const authorizationUrl = createUpstoxAuthorization(state);
-  oauthStates.set(state, Date.now() + 5 * 60 * 1000);
-  res.json({ authorizationUrl });
-});
-
-export const completeUpstoxAuthorization = asyncRoute(async (req, res) => {
-  const { code, state, error } = req.query;
-  const expiresAt = oauthStates.get(String(state || ""));
-  oauthStates.delete(String(state || ""));
-  if (error) return res.status(400).send("<h1>Upstox authorization was cancelled</h1><p>Return to Equinex and try again.</p>");
-  if (!code || !expiresAt || expiresAt < Date.now()) return res.status(400).send("<h1>Upstox authorization expired</h1><p>Return to Equinex and start the connection again.</p>");
-  await exchangeUpstoxCode(String(code));
-  res.type("html").send("<h1>Upstox connected</h1><p>Live market data is now available. Return to Equinex.</p>");
-});
-
-export const createMarketStreamTicket = (req, res) => {
-  const ticket = issueMarketSocketTicket(String(req.user._id));
-  res.status(201).json({ ticket, expiresInSeconds: 30 });
-};
 
 export const verifyPortfolioInstrument = async (symbol, instrumentKey) => {
   try {
     return await resolveInstrument(symbol, instrumentKey);
   } catch (error) {
-    if (error instanceof UpstoxError) throw error;
-    throw new UpstoxError("The Upstox instrument could not be verified.", 502, "INSTRUMENT_LOOKUP_FAILED");
+    const legacy = !symbol && /^(?:NSE|BSE)_EQ\|([A-Za-z0-9&-]{1,25})$/.exec(String(instrumentKey || ""));
+    if (legacy) {
+      try { return await resolveInstrument(legacy[1]); } catch (fallbackError) { error = fallbackError; }
+    }
+    if (error instanceof UpstoxError) throw new MarketDataError(error.message, error.status, error.code);
+    if (error instanceof MarketDataError) throw error;
+    throw new MarketDataError("The stock symbol could not be verified.", 502, "INSTRUMENT_LOOKUP_FAILED");
   }
 };

@@ -28,10 +28,11 @@ function createInitialMarketData() {
 export function MarketDataProvider({ children }) {
   const { pathname } = useLocation();
   const shouldLoadMarketData = ["/", "/login", "/dashboard", "/markets"].includes(pathname);
+  const shouldCheckProviderStatus = pathname !== "/markets";
   const [marketData, setMarketData] = useState(createInitialMarketData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [marketStatus, setMarketStatus] = useState({ connected: false, message: "Checking Upstox market data connection." });
+  const [marketStatus, setMarketStatus] = useState({ connected: false, message: "Checking market data connection." });
   const [selectedIndexName, setSelectedIndexName] = useState(PRIMARY_MARKET_INDEX_NAMES[0]);
   const [marketOverviewRequested, setMarketOverviewRequested] = useState(false);
 
@@ -48,7 +49,9 @@ export function MarketDataProvider({ children }) {
       try {
         const [nextMarketData, nextStatus] = await Promise.all([
           getLiveIndices(),
-          getMarketStatus().catch(() => ({ connected: false, message: "The Equinex market data service is unavailable." })),
+          shouldCheckProviderStatus
+            ? getMarketStatus().catch(() => ({ connected: false, message: "The Equinex market data service is unavailable." }))
+            : Promise.resolve({ connected: false, message: "Market provider status is not displayed on this page." }),
         ]);
         if (!active) return;
         setMarketData(nextMarketData);
@@ -64,13 +67,13 @@ export function MarketDataProvider({ children }) {
     };
 
     refresh();
-    const interval = window.setInterval(refresh, 30000);
+    const interval = window.setInterval(refresh, 60000);
 
     return () => {
       active = false;
       window.clearInterval(interval);
     };
-  }, [shouldLoadMarketData]);
+  }, [shouldLoadMarketData, shouldCheckProviderStatus]);
 
   const selectIndex = useCallback((name) => {
     if (typeof name === "string" && name.trim()) setSelectedIndexName(name.trim());

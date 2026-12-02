@@ -1,6 +1,6 @@
 import { getAuthHeaders } from "../utils/auth";
 
-const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "http://localhost:5000").replace(/\/$/, "");
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 export async function apiRequest(path, { auth = false, ...options } = {}) {
   const headers = auth ? getAuthHeaders() : { "Content-Type": "application/json" };

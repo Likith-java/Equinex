@@ -97,9 +97,9 @@ try {
     assert.equal(secondRegistration.status, 201);
     const instrumentSearch = await request("/api/market/search?q=RELIANCE");
     assert.equal(instrumentSearch.status, 200);
-    const reliance = instrumentSearch.data.find((item) => item.symbol === "RELIANCE");
-    assert.ok(reliance?.instrumentKey, "Upstox instrument master must contain RELIANCE");
-    passed("portfolio tests use a verified Upstox instrument key");
+    const reliance = (instrumentSearch.data.data || []).find((item) => item.symbol === "RELIANCE");
+    assert.ok(reliance?.instrumentKey, "Market search must return a RELIANCE identifier");
+    passed("portfolio tests use a normalized RELIANCE identifier");
 
     const buyKey = `buy-key-${unique}`;
     const buy = await request("/api/portfolio/buy", {

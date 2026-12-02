@@ -42,7 +42,7 @@ A market overview with summary cards, the major indices, and Top Gainers.
 
 ### Portfolio
 - **Add holdings** by choosing a stock, quantity and buy price. Buying a stock you already hold merges it into one row and recalculates the weighted-average buy price.
-- **Remove holdings** at any time.
+- **Record sells** with a quantity and execution price; partial and full sales update shares and realized P/L while preserving transaction history.
 - A **"Personalised for you"** section based on your holdings and investor profile:
   - **Portfolio risk**: the AI risk labels (Low / Medium / High) weighted by each holding's share of your portfolio.
   - **Sector mix**: a breakdown of your holdings by sector.
@@ -108,19 +108,41 @@ A notifications list in the top bar and a full Notifications page. Open a notifi
 ### Install and run
 
 ```bash
-# 1. Clone the repository
-git clone <your-repository-url>
-cd <repository-folder>
-
-# 2. Install dependencies
+# In one terminal: start the backend
+cd backend
 npm install
-
-# 3. (Optional) create your local environment file
-cp .env.example .env
-
-# 4. Start the development server
 npm run dev
 ```
+
+```bash
+# In a second terminal: start the frontend
+cd frontend
+npm install
+npm run dev
+```
+
+Copy `backend/.env.example` to `backend/.env`, then set `MONGO_URI` and a random
+`JWT_SECRET` of at least 32 characters. Local MongoDB or MongoDB Atlas works;
+portfolio transactions use replica-set transactions when supported.
+
+For Upstox, create an API app and register the exact redirect URI from
+`UPSTOX_REDIRECT_URI` (default `http://localhost:8080/api/market/upstox/callback`).
+Set `UPSTOX_CLIENT_ID`, `UPSTOX_CLIENT_SECRET`, and `UPSTOX_TOKEN_ENCRYPTION_KEY`
+in `backend/.env`; generate the encryption key with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Start Equinex, sign in, and choose **Connect Upstox** on the Dashboard. Upstox
+access tokens expire at 3:30 AM the next day, so reconnect after expiry. API
+behavior and current data access depend on Upstox account permissions.
+
+Run the frontend checks with `npm test`, `npm run build`, and `npm run lint` from
+`frontend/`. With MongoDB connected and the backend running, `npm run test:api`
+from `backend/` runs the API integration checks; it creates temporary test
+accounts and cleans them up. Set `API_BASE_URL` if the backend is not on port
+8080.
 
 Open the address printed in the terminal (usually `http://localhost:5173`).
 
@@ -141,13 +163,13 @@ The frontend and backend read separate environment files:
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | Backend origin, for example `http://localhost:5000` (do not add `/api`) |
+| `VITE_API_BASE_URL` | Optional backend origin for a separately hosted frontend (do not add `/api`) |
 
-Set `VITE_API_BASE_URL=http://localhost:5000` in `frontend/.env`.
+Local development uses the Vite `/api` proxy to reach the backend on port 8080. For a separately hosted frontend, set `VITE_API_BASE_URL` to the backend origin in `frontend/.env`.
 
 Copy `backend/.env.example` to `backend/.env`, then configure MongoDB and Upstox values there. Keep the file private; `.env` is ignored by Git.
 
-The backend accepts `UPSTOX_ACCESS_TOKEN` for a server-only token, or the OAuth variables `UPSTOX_CLIENT_ID`, `UPSTOX_CLIENT_SECRET`, and `UPSTOX_REDIRECT_URI`. Register the exact redirect URI `http://localhost:5000/api/market/upstox/callback` in the Upstox developer app. After MongoDB and JWT authentication are configured, sign in to Equinex and use **Connect Upstox** on the Dashboard. Upstox access tokens expire daily; OAuth tokens exchanged through the callback are held in backend memory until expiry or restart, so authorize again after restarting the backend.
+The backend accepts UPSTOX_ACCESS_TOKEN for a server-only legacy token, or UPSTOX_CLIENT_ID, UPSTOX_CLIENT_SECRET, and UPSTOX_REDIRECT_URI for OAuth. Register the exact callback URL for the backend port. Set UPSTOX_TOKEN_ENCRYPTION_KEY to a separate 64-character hex-encoded random key. OAuth tokens are encrypted with AES-256-GCM and persisted in MongoDB. Keep the encryption key stable across restarts. A persisted expired or rejected credential blocks fallback to the legacy .env token. Upstox tokens expire at 3:30 AM the following day.
 
 All market-data calls live in one file, `src/services/marketApi.js`. Pages never hold prices themselves.
 
@@ -169,6 +191,7 @@ The frontend calls these endpoints on `VITE_API_BASE_URL`:
 | `GET /api/market/history/:instrumentKey?period=` | Historical candles by verified instrument key |
 | `GET /api/market/indices` | NIFTY 50, SENSEX, BANK NIFTY matched against the daily instrument master |
 | `GET /api/market/upstox/auth-url` | Authenticated OAuth start URL |
+| `GET /api/market/upstox/token-status` | Safe token connection, expiry, storage, and auth method status |
 | `GET /api/market/upstox/callback` | OAuth code exchange callback |
 | `POST /api/market/stream-ticket` | Authenticated, one-use WebSocket ticket |
 | `GET /api/portfolio/holdings` | Authenticated user's MongoDB holdings |
@@ -323,6 +346,6 @@ The rules are applied when a password is created or changed (Sign up and Setting
 ## Known limitations
 
 - AI analysis, news, and calendar event providers are not connected.
-- OAuth authorization codes are single-use and exchanged tokens are held in backend memory.
+- OAuth authorization codes are single-use; exchanged access tokens are encrypted and persisted in MongoDB.
 - Google sign-in is not connected yet.
-- There are no automated tests yet.
+- Frontend unit tests cover the technical-analysis engine. The backend `npm run test:api` script covers authentication and portfolio transactions and requires a running MongoDB-backed API plus network access to Upstox instruments.

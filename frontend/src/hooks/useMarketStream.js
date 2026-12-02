@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/apiClient";
 
-const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "http://localhost:5000").replace(/\/$/, "");
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 function readTick(feed, currentTs) {
   const details = feed?.ltpc || feed?.fullFeed?.marketFF?.ltpc || feed?.fullFeed?.indexFF?.ltpc || feed?.firstLevelWithGreeks?.ltpc;
@@ -35,7 +35,7 @@ export default function useMarketStream(instrumentKeys = [], enabled = true) {
       try {
         const { ticket } = await apiRequest("/market/stream-ticket", { auth: true, method: "POST" });
         if (!active) return;
-        const url = new URL(`${API_BASE}/api/market/stream`);
+        const url = new URL(`${API_BASE}/api/market/stream`, window.location.origin);
         url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
         url.searchParams.set("ticket", ticket);
         socket = new WebSocket(url.toString());

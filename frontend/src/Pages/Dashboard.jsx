@@ -4,66 +4,92 @@ import { motion, useReducedMotion } from "framer-motion";
 import "../Dashboard.css";
 import useAsyncData from "../hooks/useAsyncData";
 import { getCurrentUser, getFirstName } from "../utils/auth";
-import { getHoldings } from "../utils/portfolioStore";
+import { getHoldings, getPortfolioSummary } from "../utils/portfolioStore";
 import { addToWatchlist, getWatchlist, removeFromWatchlist } from "../utils/watchlistStore";
-import { getStocks } from "../services/marketApi";
+import { getMovers, getQuotes, getStocks } from "../services/marketApi";
 import { changeClass, formatINR, formatPercent } from "../utils/format";
 import AnimatedStockCard from "../Components/AnimatedStockCard";
 import { useMarketData } from "../hooks/useMarketData";
-import { apiRequest } from "../services/apiClient";
 import useMarketStream from "../hooks/useMarketStream";
 
 const ALLOCATION_COLORS = ["#4c9fff", "#36c99a", "#a78bfa", "#f4b65f", "#f17882", "#57c6d9"];
 const ALLOCATION_RADIUS = 48;
 const ALLOCATION_CIRCUMFERENCE = 2 * Math.PI * ALLOCATION_RADIUS;
+const EMPTY_HOLDINGS = Object.freeze([]);
 
 function Dashboard() {
   const navigate = useNavigate();
   const firstName = getFirstName(getCurrentUser());
   const reduceMotion = useReducedMotion();
   const [watchlist, setWatchlist] = useState(getWatchlist);
-  const [connectError, setConnectError] = useState("");
 
   const currentHour = new Date().getHours();
   const greeting =
     currentHour < 12 ? "Good morning" : currentHour < 17 ? "Good afternoon" : "Good evening";
 
   const { data: fetchedStocks } = useAsyncData(getStocks, [], 15000);
+  const { data: marketMovers, error: marketMoversError } = useAsyncData(getMovers, [], 60000);
   const { data: savedHoldings } = useAsyncData(getHoldings, [], 30000);
-  const holdings = savedHoldings || [];
+  const { data: portfolioSummary } = useAsyncData(getPortfolioSummary, [], 15000);
+  const holdings = savedHoldings || EMPTY_HOLDINGS;
+  const watchlistKeys = useMemo(() => watchlist.map((symbol) => `NSE_EQ|${symbol}`), [watchlist]);
+  const { data: watchlistQuotes } = useAsyncData(() => watchlistKeys.length ? getQuotes(watchlistKeys) : Promise.resolve([]), [watchlistKeys.join(",")], 15000);
   const { indices: fetchedIndices, marketStatus } = useMarketData();
   const streamKeys = useMemo(() => [...new Set([
-    ...(fetchedStocks || []).map((stock) => stock.instrumentKey),
+    ...(fetchedStocks || []).map((stock) => stock.upstoxInstrumentKey || stock.instrumentKey),
+    ...(watchlistQuotes || []).map((stock) => stock.upstoxInstrumentKey || stock.instrumentKey),
     ...(fetchedIndices || []).map((index) => index.instrumentKey),
-    ...holdings.map((holding) => holding.instrumentKey),
-  ].filter(Boolean))], [fetchedStocks, fetchedIndices]);
+    ...holdings.map((holding) => holding.marketData?.upstoxInstrumentKey || holding.instrumentKey),
+  ].filter(Boolean))], [fetchedStocks, fetchedIndices, holdings, watchlistQuotes]);
   const liveQuotes = useMarketStream(streamKeys, marketStatus.connected);
   const stocks = [...new Map([
-    ...(fetchedStocks || []), ...holdings.map((holding) => holding.marketData).filter(Boolean),
+    ...(fetchedStocks || []), ...(watchlistQuotes || []), ...holdings.map((holding) => holding.marketData).filter(Boolean),
   ].map((stock) => [stock.instrumentKey, stock])).values()]
-    .map((stock) => ({ ...stock, ...(liveQuotes[stock.instrumentKey] || {}) }));
+    .map((stock) => ({ ...stock, ...(liveQuotes[stock.upstoxInstrumentKey || stock.instrumentKey] || {}) }));
   const indices = fetchedIndices.map((index) => ({ ...index, ...(liveQuotes[index.instrumentKey] || {}) }));
   const priceOf = (symbol) => stocks?.find((stock) => stock.symbol === symbol);
   const priceOfHolding = (holding) => stocks.find((stock) => stock.instrumentKey === holding.instrumentKey) || priceOf(holding.symbol);
   const portfolioPositions = holdings
     .map((holding) => {
       const stock = priceOfHolding(holding);
-      return stock
-        ? { ...holding, stock, marketValue: holding.quantity * stock.price }
-        : null;
-    })
-    .filter(Boolean);
-  const hasCompleteQuotes = holdings.every((holding) => Number.isFinite(priceOfHolding(holding)?.price));
+      const price = Number.isFinite(stock?.price) ? stock.price : (holding.averagePrice || 0);
+      const effectiveStock = stock ? { ...stock, price } : { symbol: holding.symbol, price, change: 0, percentChange: 0, prevClose: price };
+      return {
+        ...holding,
+        stock: effectiveStock,
+        marketValue: holding.quantity * price,
+      };
+    });
+  const hasPreviousClose = holdings.length > 0 && portfolioPositions.every((position) => Number.isFinite(position.stock?.prevClose));
 
-  const hasPreviousClose = portfolioPositions.length === holdings.length && portfolioPositions.every((position) => Number.isFinite(position.stock.prevClose));
+  const isPortfolioEmpty = holdings.length === 0;
+  const fallbackMarketValue = portfolioPositions.reduce((sum, position) => sum + (position.marketValue || 0), 0);
+  const value = isPortfolioEmpty
+    ? 0
+    : Number.isFinite(portfolioSummary?.currentValue)
+    ? portfolioSummary.currentValue
+    : fallbackMarketValue > 0
+    ? fallbackMarketValue
+    : holdings.reduce((sum, h) => sum + (h.quantity * (h.averagePrice || 0)), 0);
 
-  const value = portfolioPositions.reduce((sum, position) => sum + position.marketValue, 0);
-  const todayPnL = hasPreviousClose ? portfolioPositions.reduce(
-    (sum, position) => sum + position.quantity * (position.stock.price - position.stock.prevClose), 0
-  ) : null;
-  const positiveCount = portfolioPositions.filter((position) => position.stock.change > 0).length;
-  const previousValue = todayPnL === null ? null : value - todayPnL;
-  const todayPercent = previousValue > 0 ? (todayPnL / previousValue) * 100 : null;
+  const fallbackTodayPnL = hasPreviousClose
+    ? portfolioPositions.reduce((sum, position) => sum + position.quantity * (position.stock.price - position.stock.prevClose), 0)
+    : 0;
+  const todayPnL = isPortfolioEmpty
+    ? 0
+    : Number.isFinite(portfolioSummary?.todayProfitLoss)
+    ? portfolioSummary.todayProfitLoss
+    : fallbackTodayPnL;
+
+  const positiveCount = portfolioPositions.filter((position) => ((position.stock?.change ?? position.stock?.percentChange) || 0) > 0).length;
+  const previousValue = value - todayPnL;
+  const todayPercent = isPortfolioEmpty
+    ? 0
+    : Number.isFinite(portfolioSummary?.returnPercent)
+    ? portfolioSummary.returnPercent
+    : previousValue > 0
+    ? (todayPnL / previousValue) * 100
+    : 0;
 
   const allocation = portfolioPositions.map((position, index) => {
     const precedingValue = portfolioPositions
@@ -84,12 +110,9 @@ function Dashboard() {
     return segment;
   });
 
-  const gainers = [...(stocks || [])].filter((stock) => Number.isFinite(stock.changePercent))
-    .sort((a, b) => b.changePercent - a.changePercent)
-    .slice(0, 4);
-  const losers = [...(stocks || [])].filter((stock) => Number.isFinite(stock.changePercent))
-    .sort((a, b) => a.changePercent - b.changePercent)
-    .slice(0, 4);
+  const gainers = marketMovers?.gainers || [];
+  const losers = marketMovers?.losers || [];
+  const moversAsOf = gainers[0]?.asOf || losers[0]?.asOf || null;
   const watchlistStocks = watchlist
     .map((symbol) => stocks?.find((stock) => stock.symbol === symbol))
     .filter(Boolean);
@@ -108,16 +131,6 @@ function Dashboard() {
       ? removeFromWatchlist(symbol)
       : addToWatchlist(symbol);
     setWatchlist(next);
-  };
-
-  const connectUpstox = async () => {
-    setConnectError("");
-    try {
-      const result = await apiRequest("/market/upstox/auth-url", { auth: true });
-      window.location.assign(result.authorizationUrl);
-    } catch (error) {
-      setConnectError(error.message);
-    }
   };
 
   const stockLinkProps = (stock) => ({
@@ -139,13 +152,9 @@ function Dashboard() {
           <p>Here's what's happening with your portfolio today.</p>
         </div>
         <div className="market-refresh-indicator">
-          <span className={`refresh-pulse${marketStatus.connected ? "" : " is-unavailable"}`} />
-          {marketStatus.connected ? "Upstox live market data" : marketStatus.message}
-          {!marketStatus.connected && marketStatus.authorizationConfigured && (
-            <button type="button" className="market-connect-button" onClick={connectUpstox}>Connect Upstox</button>
-          )}
+          <span className={`refresh-pulse${marketStatus.configured ? "" : " is-unavailable"}`} />
+          {marketStatus.configured ? "IndianAPI · latest available provider data" : marketStatus.message}
         </div>
-        {connectError && <p className="market-connection-error" role="alert">{connectError}</p>}
       </section>
 
       <section className="dashboard-index-strip" aria-label="Indian market indices">
@@ -153,8 +162,12 @@ function Dashboard() {
           <Link className="dashboard-index-tile" to={`/index/${encodeURIComponent(index.name)}`} key={index.name}>
             <span>{index.name}</span>
             <strong>{Number.isFinite(index.value) ? formatINR(index.value, 2) : "Unavailable"}</strong>
-            <small className={Number.isFinite(index.changePercent) ? changeClass(index.changePercent) : ""}>
-              {Number.isFinite(index.change) ? `${formatINR(index.change, 2)} (${formatPercent(index.changePercent)})` : "No live quote"}
+            <small className={Number.isFinite(index.changePercent ?? index.percentChange) ? changeClass(index.changePercent ?? index.percentChange) : ""}>
+              {Number.isFinite(index.change ?? index.netChange) && Number.isFinite(index.changePercent ?? index.percentChange)
+                ? `${formatINR(index.change ?? index.netChange, 2)} (${formatPercent(index.changePercent ?? index.percentChange)})`
+                : Number.isFinite(index.changePercent ?? index.percentChange)
+                ? formatPercent(index.changePercent ?? index.percentChange)
+                : (index.unavailableReason || "Index data unavailable")}
             </small>
             <small>{Number.isFinite(index.prevClose) ? `Previous close ${formatINR(index.prevClose, 2)}` : "Previous close unavailable"}</small>
           </Link>
@@ -164,16 +177,16 @@ function Dashboard() {
       <section className="summary-grid">
         <AnimatedStockCard className="summary-card summary-card-value">
           <span>Portfolio Value</span>
-          <h2>{stocks && hasCompleteQuotes ? formatINR(value) : "—"}</h2>
-          <p className={todayPercent === null ? "" : changeClass(todayPercent)}>{todayPercent === null ? "Today change unavailable" : `${formatPercent(todayPercent)} today`}</p>
+          <h2>{formatINR(value)}</h2>
+          <p className={changeClass(todayPercent)}>{formatPercent(todayPercent)} today</p>
         </AnimatedStockCard>
 
         <AnimatedStockCard className="summary-card summary-card-pnl" delay={0.04}>
           <span>Today's P&amp;L</span>
-          <h2 className={todayPnL === null ? "" : changeClass(todayPnL)}>
-            {stocks && hasCompleteQuotes ? `${todayPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(todayPnL))}` : "—"}
+          <h2 className={changeClass(todayPnL)}>
+            {todayPnL >= 0 ? "+" : "-"}{formatINR(Math.abs(todayPnL))}
           </h2>
-          <p className={todayPercent === null ? "" : changeClass(todayPercent)}>{todayPercent === null ? "Unavailable" : formatPercent(todayPercent)}</p>
+          <p className={changeClass(todayPercent)}>{formatPercent(todayPercent)}</p>
         </AnimatedStockCard>
 
         <AnimatedStockCard className="summary-card summary-card-holdings" delay={0.08}>
@@ -194,10 +207,8 @@ function Dashboard() {
           <Link to="/portfolio">Open portfolio <span aria-hidden="true">→</span></Link>
         </div>
 
-        {!stocks ? (
-          <p className="portfolio-empty">Loading your portfolio data…</p>
-        ) : !hasCompleteQuotes ? (
-          <p className="portfolio-empty">Current portfolio value is unavailable until all holdings have live quotes.</p>
+        {!holdings.length ? (
+          <p className="portfolio-empty">No stocks in your portfolio yet. Add holdings to see your breakdown.</p>
         ) : allocation.length ? (
           <div className="allocation-layout">
             <div className="allocation-donut">
@@ -254,7 +265,7 @@ function Dashboard() {
           <div className="section-heading">
             <div>
               <h2>Top Gainers</h2>
-              <p className="panel-hint">Star a stock to add it to your watchlist.</p>
+            <p className="panel-hint">{moversAsOf ? `IndianAPI snapshot · ${moversAsOf}` : "Provider-reported market gainers."}</p>
             </div>
             <Link to="/markets">All stocks →</Link>
           </div>
@@ -279,10 +290,10 @@ function Dashboard() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: reduceMotion ? 0 : 0.32 }}
                 >
-                  {formatINR(stock.price)}
+                  {Number.isFinite(stock.price) ? formatINR(stock.price) : "—"}
                 </motion.strong>
-                <span className={changeClass(stock.changePercent)}>
-                  {formatPercent(stock.changePercent)}
+                <span className={Number.isFinite(stock.changePercent ?? stock.percentChange) ? changeClass(stock.changePercent ?? stock.percentChange) : ""}>
+                  {Number.isFinite(stock.changePercent ?? stock.percentChange) ? formatPercent(stock.changePercent ?? stock.percentChange) : "—"}
                 </span>
                 <button
                   type="button"
@@ -306,23 +317,25 @@ function Dashboard() {
               </AnimatedStockCard>
             );
           }) : (
-            <p className="empty-market-list">{stocks ? "No market quotes are available." : "Loading market quotes…"}</p>
+            <p className="empty-market-list">{marketMoversError ? "Market movers are temporarily unavailable." : marketMovers ? "No gainers were returned for the current market snapshot." : "Loading market movers…"}</p>
           )}
 
           <div className="market-movers-losers">
             <div className="section-heading">
               <div>
                 <h2>Top Losers</h2>
-                <p className="panel-hint">Among the featured live quotes.</p>
+                <p className="panel-hint">{moversAsOf ? `IndianAPI snapshot · ${moversAsOf}` : "Provider-reported market losers."}</p>
               </div>
             </div>
             {losers.length ? losers.map((stock) => (
               <button type="button" className="stock-row loser-row" key={stock.symbol} onClick={() => navigate(`/stock/${encodeURIComponent(stock.symbol)}`)}>
                 <span>{stock.symbol}</span>
-                <strong className="quote-price">{formatINR(stock.price)}</strong>
-                <span className={changeClass(stock.changePercent)}>{formatPercent(stock.changePercent)}</span>
+                <strong className="quote-price">{Number.isFinite(stock.price) ? formatINR(stock.price) : "—"}</strong>
+                <span className={Number.isFinite(stock.changePercent ?? stock.percentChange) ? changeClass(stock.changePercent ?? stock.percentChange) : ""}>
+                  {Number.isFinite(stock.changePercent ?? stock.percentChange) ? formatPercent(stock.changePercent ?? stock.percentChange) : "—"}
+                </span>
               </button>
-            )) : <p className="empty-market-list">No live losers are available.</p>}
+            )) : <p className="empty-market-list">{marketMoversError ? "Market movers are temporarily unavailable." : marketMovers ? "No losers were returned for the current market snapshot." : "Loading market movers…"}</p>}
           </div>
         </div>
 
@@ -355,8 +368,8 @@ function Dashboard() {
               >
                 {formatINR(stock.price)}
               </motion.strong>
-              <span className={changeClass(stock.changePercent)}>
-                {formatPercent(stock.changePercent)}
+              <span className={changeClass(stock.changePercent ?? stock.percentChange ?? 0)}>
+                {Number.isFinite(stock.changePercent ?? stock.percentChange) ? formatPercent(stock.changePercent ?? stock.percentChange) : "—"}
               </span>
               <button
                 type="button"

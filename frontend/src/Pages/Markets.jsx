@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sparkline from "../Components/Sparkline";
 import useAsyncData from "../hooks/useAsyncData";
-import { getIndices, getStocks, searchStocks } from "../services/marketApi";
+import { getIndices, getUpstoxStocks, searchUpstoxStocks } from "../services/marketApi";
 import { changeClass, formatINR, formatNumber, formatPercent } from "../utils/format";
 import AnimatedStockCard from "../Components/AnimatedStockCard";
 
@@ -16,21 +16,16 @@ function Markets() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
 
-  const { data: stocks, loading } = useAsyncData(getStocks, [], 15000);
+  const { data: stocks, loading, error: stocksError } = useAsyncData(getUpstoxStocks, [], 15000);
   const { data: indices } = useAsyncData(getIndices, [], 15000);
 
   useEffect(() => {
     const query = search.trim();
-    if (query.length < 2) {
-      setSearchResults(null);
-      setSearching(false);
-      setSearchError("");
-      return undefined;
-    }
+    if (query.length < 2) return undefined;
     let active = true;
     const timer = window.setTimeout(() => {
       setSearching(true);
-      searchStocks(query)
+      searchUpstoxStocks(query)
         .then((results) => { if (active) { setSearchResults(results); setSearchError(""); } })
         .catch((error) => { if (active) { setSearchResults([]); setSearchError(error.message); } })
         .finally(() => { if (active) setSearching(false); });
@@ -39,6 +34,15 @@ function Markets() {
   }, [search]);
 
   const query = search.trim().toLowerCase();
+  const updateSearch = (event) => {
+    const value = event.target.value;
+    setSearch(value);
+    if (value.trim().length < 2) {
+      setSearchResults(null);
+      setSearching(false);
+      setSearchError("");
+    }
+  };
   const filteredStocks = (searchResults || (stocks || [])).filter(
     (stock) =>
       stock.symbol.toLowerCase().includes(query) ||
@@ -60,7 +64,7 @@ function Markets() {
           type="text"
           placeholder="Search stocks, companies..."
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={updateSearch}
         />
       </div>
 
@@ -69,10 +73,10 @@ function Markets() {
 
         <div className="stock-list">
           {loading || searching ? (
-            <div className="no-results">Loading live stock quotes...</div>
+            <div className="no-results">Loading market quotes...</div>
           ) : filteredStocks.length > 0 ? (
             filteredStocks.map((stock, index) => (
-              <AnimatedStockCard className="stock-row" key={stock.symbol} delay={index * 0.02}>
+              <AnimatedStockCard className="stock-row" key={stock.instrumentKey || stock.symbol} delay={index * 0.02}>
                 <div>
                   <strong>{stock.symbol}</strong>
                   <span>{stock.exchange}</span>
@@ -80,15 +84,36 @@ function Markets() {
 
                 <div>{Number.isFinite(stock.price) ? formatINR(stock.price) : "Unavailable"}</div>
 
-                <div className={Number.isFinite(stock.changePercent) ? changeClass(stock.changePercent) : ""}>
-                  {Number.isFinite(stock.changePercent) ? formatPercent(stock.changePercent) : "No live quote"}
-                </div>
+                {(() => {
+                  const pct = Number.isFinite(stock.percentChange)
+                    ? stock.percentChange
+                    : Number.isFinite(stock.changePercent)
+                    ? stock.changePercent
+                    : null;
+                  const chg = Number.isFinite(stock.change)
+                    ? stock.change
+                    : Number.isFinite(stock.netChange)
+                    ? stock.netChange
+                    : null;
+                  const hasPct = pct !== null;
+                  const hasChg = chg !== null;
 
-                <button onClick={() => navigate(`/stock/${stock.symbol}`)}>View</button>
+                  return (
+                    <div className={hasPct ? changeClass(pct) : hasChg ? changeClass(chg) : ""}>
+                      {hasPct
+                        ? formatPercent(pct)
+                        : hasChg
+                        ? `${chg >= 0 ? "+" : ""}${formatINR(chg)}`
+                        : "Change unavailable"}
+                    </div>
+                  );
+                })()}
+
+                <button onClick={() => navigate(`/stock/${encodeURIComponent(stock.symbol)}?instrumentKey=${encodeURIComponent(stock.instrumentKey || "")}`)}>View</button>
               </AnimatedStockCard>
             ))
           ) : (
-            <div className="no-results">{searchError || (stocks ? "No live quotes are available for this search." : "Live market data is unavailable.")}</div>
+            <div className="no-results">{searchError || stocksError?.message || (stocks ? "No live quotes are available for this search." : "Upstox stock quotes are unavailable. Connect Upstox to view prices.")}</div>
           )}
         </div>
       </section>
@@ -96,31 +121,38 @@ function Markets() {
       <section className="indices-section">
         <h2>Market Indices</h2>
         <div className="indices-grid">
-          {(indices || []).map((index) => (
-            <AnimatedStockCard key={index.name}>
-              <button
-                type="button"
-                className="index-card"
-                onClick={() => navigate(`/index/${encodeURIComponent(index.name)}`)}
-                aria-label={`View ${index.name} details`}
-              >
-                <div>
-                  <span className="index-name">{index.name}</span>
-                  <h3>{Number.isFinite(index.value) ? formatNumber(index.value) : "Unavailable"}</h3>
-                  <p className={Number.isFinite(index.changePercent) ? changeClass(index.changePercent) : ""}>
-                    {Number.isFinite(index.changePercent) ? formatPercent(index.changePercent) : "No live quote"}
-                  </p>
-                </div>
+          {(indices || []).map((index) => {
+            const indexPct = Number.isFinite(index.percentChange)
+              ? index.percentChange
+              : Number.isFinite(index.changePercent)
+              ? index.changePercent
+              : null;
+            return (
+              <AnimatedStockCard key={index.name}>
+                <button
+                  type="button"
+                  className="index-card"
+                  onClick={() => navigate(`/index/${encodeURIComponent(index.name)}`)}
+                  aria-label={`View ${index.name} details`}
+                >
+                  <div>
+                    <span className="index-name">{index.name}</span>
+                    <h3>{Number.isFinite(index.value) ? formatNumber(index.value) : "Unavailable"}</h3>
+                    <p className={indexPct !== null ? changeClass(indexPct) : ""}>
+                      {indexPct !== null ? formatPercent(indexPct) : "Index data unavailable"}
+                    </p>
+                  </div>
 
-                <div className="mini-chart" aria-hidden="true">
-                  <Sparkline
-                    points={index.trend}
-                    color={index.changePercent >= 0 ? "#35c995" : "#f0616d"}
-                  />
-                </div>
-              </button>
-            </AnimatedStockCard>
-          ))}
+                  <div className="mini-chart" aria-hidden="true">
+                    <Sparkline
+                      points={index.trend}
+                      color={(indexPct ?? 0) >= 0 ? "#35c995" : "#f0616d"}
+                    />
+                  </div>
+                </button>
+              </AnimatedStockCard>
+            );
+          })}
         </div>
       </section>
     </div>

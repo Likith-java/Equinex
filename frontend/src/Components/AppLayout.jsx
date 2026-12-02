@@ -126,7 +126,8 @@ function AppShell() {
     }, [notifications]);
 
     useEffect(() => {
-        setMobileMenuOpen(false);
+        const frame = window.requestAnimationFrame(() => setMobileMenuOpen(false));
+        return () => window.cancelAnimationFrame(frame);
     }, [location.pathname]);
 
     useEffect(() => {

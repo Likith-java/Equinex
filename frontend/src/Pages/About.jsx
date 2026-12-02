@@ -184,7 +184,7 @@ function About() {
             <article><span>04 / FOLLOW</span><h3>Market context</h3><p>Keep up with calendar events, market news and changes since a previous stock visit.</p></article>
           </div>
           <p className="about-data-disclosure">
-            Market quotes are sourced from Upstox when connected. AI analysis, news, and calendar event providers are not currently connected. Equinex is for informational use and is not financial advice.
+            Market quotes use the IndianAPI provider when configured. AI analysis, news, and calendar event providers are not currently connected. Equinex is for informational use and is not financial advice.
           </p>
         </section>
 
@@ -194,7 +194,7 @@ function About() {
             <h2 id="equinex-work-title">Equinex Work</h2>
             <p>
               Explore the tools available in Equinex. Market quotes are supplied
-              by Upstox when connected; unavailable data is shown clearly.
+              by IndianAPI when configured; unavailable data is shown clearly.
             </p>
           </div>
           <div className="about-detail-grid about-work-grid">
@@ -209,7 +209,7 @@ function About() {
               <p>
                 Browse supported Indian indices and stock pages with available
                 quote, daily movement, and chart views. Values come from the
-                Upstox when the backend is authorized. No sample prices are
+                IndianAPI through the backend. No sample prices are
                 substituted when live quote data is unavailable.
               </p>
             </article>
@@ -307,9 +307,9 @@ function About() {
             <h2>A few things to know.</h2>
           </div>
           <div className="about-faq-list">
-            <details><summary>Is Equinex showing live market data?</summary><p>Equinex uses Upstox quotes when the backend is connected and authorized. If the service cannot provide a quote, the app shows that the data is unavailable.</p></details>
+            <details><summary>Is Equinex showing live market data?</summary><p>Equinex requests market data from IndianAPI when the backend key is configured. The provider documentation does not establish a subscription’s real-time entitlement, so Equinex does not label its quotes live. If no quote is available, the app shows that clearly.</p></details>
             <details><summary>Is Equinex financial advice?</summary><p>No. Its analytical features are for exploration and context only. They do not replace independent research or professional advice.</p></details>
-            <details><summary>Can Equinex connect to a backend?</summary><p>Yes. The Express backend connects Upstox market data to the dashboard and stores authenticated portfolio holdings and transactions in MongoDB.</p></details>
+            <details><summary>Can Equinex connect to a backend?</summary><p>Yes. The Express backend connects IndianAPI market data to the dashboard and stores authenticated portfolio holdings and transactions in MongoDB.</p></details>
           </div>
         </section>
       </main>

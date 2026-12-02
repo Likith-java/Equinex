@@ -280,6 +280,27 @@
   font-size: 20px;
 }
 
+.app-layout .gcal-page .gcal-news-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-layout .gcal-page .gcal-news-refresh {
+  padding: 9px 14px;
+  border: 1px solid var(--eq-border);
+  border-radius: 10px;
+  background: var(--eq-card);
+  color: var(--eq-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-layout .gcal-page .gcal-news-refresh:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
 .app-layout .gcal-page .gcal-news-heading input,
 .app-layout .gcal-page .gcal-form input,
 .app-layout .gcal-page .gcal-form textarea {
@@ -363,6 +384,15 @@
   background: #2b6fdc;
 }
 
+.app-layout .gcal-page .gcal-news-thumbnail {
+  width: 84px;
+  height: 60px;
+  flex: 0 0 84px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--eq-input);
+}
+
 .app-layout .gcal-page .gcal-news-icon.green  { background: #12a371; }
 .app-layout .gcal-page .gcal-news-icon.purple { background: #7c4fd8; }
 .app-layout .gcal-page .gcal-news-icon.red    { background: #d93a4a; }
@@ -383,6 +413,20 @@
   margin: 0;
   color: var(--eq-muted);
   font-size: 13px;
+}
+
+.app-layout .gcal-page .gcal-news-copy .gcal-news-summary {
+  display: -webkit-box;
+  margin: 0 0 5px;
+  overflow: hidden;
+  color: var(--eq-text);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.app-layout .gcal-page .gcal-news-error {
+  color: #ff8585;
 }
 
 .app-layout .gcal-page .gcal-news-tag {
@@ -678,6 +722,38 @@
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 24px;
   align-items: start;
+}
+
+@media (max-width: 600px) {
+  .app-layout .gcal-page .gcal-news-controls,
+  .app-layout .gcal-page .gcal-news-controls input {
+    width: 100%;
+  }
+
+  .app-layout .gcal-page .gcal-news-controls input {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .app-layout .gcal-page .gcal-news-row {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .app-layout .gcal-page .gcal-news-thumbnail {
+    width: 64px;
+    height: 52px;
+    flex-basis: 64px;
+  }
+
+  .app-layout .gcal-page .gcal-news-copy h3 {
+    font-size: 14px;
+  }
+
+  .app-layout .gcal-page .gcal-news-tag {
+    display: none;
+  }
 }
 
 .app-layout .gcal-page .gcal-split .gcal-news {

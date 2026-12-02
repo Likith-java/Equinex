@@ -5,9 +5,9 @@ export async function getHoldings() {
   const payload = await apiRequest("/portfolio/holdings", { auth: true });
   const holdings = Array.isArray(payload.holdings) ? payload.holdings : [];
   let quotes = [];
-  try { quotes = await getQuotes(holdings.map((holding) => holding.instrumentKey)); } catch { /* Keep persisted holdings visible without live prices. */ }
-  const byInstrument = new Map(quotes.map((quote) => [quote.instrumentKey, quote]));
-  return holdings.map((holding) => ({ ...holding, marketData: byInstrument.get(holding.instrumentKey) || null }));
+  try { quotes = await getQuotes([...new Set(holdings.map((holding) => holding.instrumentKey || `NSE_EQ|${holding.symbol}`))]); } catch { /* Keep persisted holdings visible without live prices. */ }
+  const bySymbol = new Map(quotes.map((quote) => [quote.symbol, quote]));
+  return holdings.map((holding) => ({ ...holding, marketData: bySymbol.get(holding.symbol) ? { ...bySymbol.get(holding.symbol), upstoxInstrumentKey: bySymbol.get(holding.symbol).upstoxInstrumentKey || bySymbol.get(holding.symbol).instrumentKey, instrumentKey: holding.instrumentKey } : null }));
 }
 
 export async function getTransactions() {

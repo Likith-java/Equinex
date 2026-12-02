@@ -32,7 +32,7 @@ function IndexDetails() {
       <div className="index-details-page">
         <Link to="/markets" className="index-back-button">â† Back to Markets</Link>
         <h1>{name}</h1>
-        <p>Upstox does not currently provide a live quote for this index.</p>
+        <p>{index.unavailableReason || "Market index data is currently unavailable."}</p>
       </div>
     );
   }
@@ -47,6 +47,7 @@ function IndexDetails() {
 
       <h1>{name}</h1>
       <p className="index-details-description">{index.description}</p>
+      <small>{index.source || "Market data"} · delayed{index.timestamp ? ` · ${index.timestamp}` : ""}</small>
 
       <section className="index-details-card">
         <p>Index Value</p>

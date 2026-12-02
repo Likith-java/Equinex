@@ -135,6 +135,34 @@
   animation: chart-loading-sheen 1.4s ease-in-out infinite;
 }
 
+.chart-loading-skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent, rgba(57, 139, 255, 0.08), transparent);
+  background-size: 200% 100%;
+  animation: chart-loading-sheen 1.4s ease-in-out infinite;
+}
+
+.stock-history-state {
+  min-height: 120px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: #8fa9c2;
+  text-align: center;
+}
+
+.stock-history-state p { margin: 0; }
+.stock-history-freshness { margin: 8px 0 0; color: #7190aa; font-size: 12px; }
+.stock-history-state button {
+  border: 1px solid #398bff;
+  border-radius: 7px;
+  padding: 7px 14px;
+  color: #fff;
+  background: #176bd1;
+  cursor: pointer;
+}
+
 @keyframes chart-loading-sheen {
   to { background-position: -200% 0; }
 }

@@ -66,11 +66,14 @@ function Portfolio() {
     }
   }, []);
 
-  useEffect(() => { refreshPortfolio(); }, [refreshPortfolio]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => refreshPortfolio());
+    return () => window.cancelAnimationFrame(frame);
+  }, [refreshPortfolio]);
 
   useEffect(() => {
     const query = instrumentQuery.trim();
-    if (query.length < 2) { setInstrumentResults([]); return undefined; }
+    if (query.length < 2) return undefined;
     let active = true;
     const timer = window.setTimeout(() => {
       searchStocks(query).then((results) => { if (active) setInstrumentResults(results); }).catch(() => { if (active) setInstrumentResults([]); });
@@ -97,20 +100,36 @@ function Portfolio() {
     ...holdings.map((holding) => holding.marketData || { symbol: holding.symbol, company: holding.symbol, instrumentKey: holding.instrumentKey }),
   ].filter((stock) => stock?.instrumentKey).map((stock) => [stock.instrumentKey, stock])).values()], [holdings, instrumentResults, stocks]);
 
+  const isEmpty = holdings.length === 0;
   const totalInvested = portfolioSummary?.totalInvested ?? holdings.reduce((t, s) => t + s.quantity * s.avgPrice, 0);
   const hasCurrentPrices = holdings.every((holding) => Number.isFinite(holding.currentPrice));
   const pricedValue = holdings.filter((holding) => Number.isFinite(holding.currentPrice)).reduce((sum, holding) => sum + holding.quantity * holding.currentPrice, 0);
-  const currentValue = portfolioSummary?.currentValue ?? (hasCurrentPrices ? holdings.reduce((t, s) => t + s.quantity * s.currentPrice, 0) : null);
+  const currentValue = isEmpty
+    ? 0
+    : (portfolioSummary?.currentValue ?? (hasCurrentPrices ? holdings.reduce((t, s) => t + s.quantity * s.currentPrice, 0) : (pricedValue > 0 ? pricedValue : totalInvested)));
   const realizedPnL = portfolioSummary?.realizedProfitLoss ?? transactions.reduce((sum, transaction) => sum + (transaction.realizedProfitLoss || 0), 0);
-  const unrealizedPnL = portfolioSummary?.unrealizedProfitLoss ?? (currentValue === null ? null : currentValue - totalInvested);
-  const totalPnL = portfolioSummary?.totalProfitLoss ?? (unrealizedPnL === null ? null : realizedPnL + unrealizedPnL);
-  const pnlPercentage = portfolioSummary?.returnPercent ?? (totalInvested > 0 && totalPnL !== null ? (totalPnL / totalInvested) * 100 : null);
-  const todayPnL = portfolioSummary?.todayProfitLoss ?? null;
+  const unrealizedPnL = isEmpty
+    ? 0
+    : (portfolioSummary?.unrealizedProfitLoss ?? (currentValue === null ? 0 : currentValue - totalInvested));
+  const totalPnL = isEmpty
+    ? 0
+    : (portfolioSummary?.totalProfitLoss ?? (realizedPnL + (unrealizedPnL || 0)));
+  const pnlPercentage = isEmpty
+    ? 0
+    : (portfolioSummary?.returnPercent ?? (totalInvested > 0 && totalPnL !== null ? (totalPnL / totalInvested) * 100 : 0));
+  const todayPnL = isEmpty
+    ? 0
+    : (portfolioSummary?.todayProfitLoss ?? 0);
 
   // ----- add / remove ------------------------------------------------------
 
   const updateForm = (field) => (event) =>
     setForm((current) => ({ ...current, [field]: event.target.value }));
+  const updateInstrumentQuery = (event) => {
+    const value = event.target.value;
+    setInstrumentQuery(value);
+    if (value.trim().length < 2) setInstrumentResults([]);
+  };
   const selectInstrument = (event) => {
     const instrumentKey = event.target.value;
     const quote = stockOptions.find((stock) => stock.instrumentKey === instrumentKey);
@@ -136,7 +155,7 @@ function Portfolio() {
       return;
     }
     if (!stock?.instrumentKey) {
-      setFormError("A valid Upstox instrument is not available for this stock.");
+      setFormError("A valid NSE stock is not available for this selection.");
       return;
     }
     setTransactionBusy(true);
@@ -243,12 +262,14 @@ function Portfolio() {
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Current Value</span>
-          <strong>{currentValue === null ? "Unavailable" : formatINR(currentValue)}</strong>
+          <strong>{Number.isFinite(currentValue) ? formatINR(currentValue) : "Unavailable"}</strong>
         </motion.div>
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Unrealized P&amp;L</span>
-          <strong className={unrealizedPnL === null ? "" : changeClass(unrealizedPnL)}>{unrealizedPnL === null ? "Unavailable" : `${unrealizedPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(unrealizedPnL))}`}</strong>
+          <strong className={Number.isFinite(unrealizedPnL) ? changeClass(unrealizedPnL) : ""}>
+            {Number.isFinite(unrealizedPnL) ? `${unrealizedPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(unrealizedPnL))}` : "Unavailable"}
+          </strong>
         </motion.div>
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
@@ -258,19 +279,23 @@ function Portfolio() {
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Today's P&amp;L</span>
-          <strong className={todayPnL === null ? "" : changeClass(todayPnL)}>{todayPnL === null ? "Unavailable" : `${todayPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(todayPnL))}`}</strong>
+          <strong className={Number.isFinite(todayPnL) ? changeClass(todayPnL) : ""}>
+            {Number.isFinite(todayPnL) ? `${todayPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(todayPnL))}` : "Unavailable"}
+          </strong>
         </motion.div>
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Total P&amp;L</span>
-          <strong className={totalPnL === null ? "" : changeClass(totalPnL)}>
-            {totalPnL === null ? "Unavailable" : `${totalPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(totalPnL))}`}
+          <strong className={Number.isFinite(totalPnL) ? changeClass(totalPnL) : ""}>
+            {Number.isFinite(totalPnL) ? `${totalPnL >= 0 ? "+" : "-"}${formatINR(Math.abs(totalPnL))}` : "Unavailable"}
           </strong>
         </motion.div>
 
         <motion.div className="portfolio-card" layout whileHover={reduceMotion ? undefined : { y: -3 }}>
           <span>Returns</span>
-          <strong className={pnlPercentage === null ? "" : changeClass(pnlPercentage)}>{pnlPercentage === null ? "Unavailable" : formatPercent(pnlPercentage)}</strong>
+          <strong className={Number.isFinite(pnlPercentage) ? changeClass(pnlPercentage) : ""}>
+            {Number.isFinite(pnlPercentage) ? formatPercent(pnlPercentage) : "Unavailable"}
+          </strong>
         </motion.div>
       </div>
 
@@ -294,8 +319,8 @@ function Portfolio() {
       {showForm && (
         <form className="portfolio-add-form" onSubmit={handleAdd}>
           <div className="portfolio-field">
-            <label htmlFor="instrument-search">Search Upstox instruments</label>
-            <input id="instrument-search" type="search" placeholder="Search by symbol or company" value={instrumentQuery} onChange={(event) => setInstrumentQuery(event.target.value)} />
+            <label htmlFor="instrument-search">Search NSE stocks</label>
+            <input id="instrument-search" type="search" placeholder="Search by symbol or company" value={instrumentQuery} onChange={updateInstrumentQuery} />
           </div>
           <div className="portfolio-field">
             <label htmlFor="holding-symbol">Stock</label>
@@ -362,6 +387,7 @@ function Portfolio() {
           <span>Avg. Price</span>
           <span>Current Price</span>
           <span>Invested</span>
+          <span>Current Value</span>
           <span>P&amp;L</span>
           <span aria-hidden="true" />
         </div>
@@ -399,6 +425,7 @@ function Portfolio() {
               <span>{formatINR(stock.avgPrice)}</span>
               <span>{Number.isFinite(stock.currentPrice) ? formatINR(stock.currentPrice) : "Unavailable"}</span>
               <span>{formatINR(invested)}</span>
+              <span>{Number.isFinite(stock.currentPrice) ? formatINR(stock.quantity * stock.currentPrice) : "Unavailable"}</span>
 
               <div className={`holding-pnl ${pnl === null ? "" : changeClass(pnl)}`}>
                 <strong>{pnl === null ? "Unavailable" : `${pnl >= 0 ? "+" : "-"}${formatINR(Math.abs(pnl))}`}</strong>

@@ -1,12 +1,12 @@
 // ---------------------------------------------------------------------------
 // Equinex Authentication & Account Store.
-// Connected to Express.js & MongoDB Atlas Backend API on port 5000.
+// Connected to Express.js & MongoDB Atlas Backend API through the Vite proxy.
 // ---------------------------------------------------------------------------
 
 const API_BASE_URL =
   import.meta.env?.VITE_API_BASE_URL !== undefined && import.meta.env.VITE_API_BASE_URL !== ""
     ? import.meta.env.VITE_API_BASE_URL
-    : "http://localhost:5000";
+    : "";
 
 const USERS_KEY = "equinex-users";
 const SESSION_KEY = "equinex-session";

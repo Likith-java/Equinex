@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
+import { randomUUID } from "node:crypto";
 import Holding from "../models/Holding.js";
 import Transaction from "../models/Transaction.js";
 import { verifyPortfolioInstrument } from "./marketController.js";
-import { getInstrumentQuotes, getHistoricalCandles } from "../services/upstoxService.js";
+import { getInstrumentQuotes, getHistoricalCandles } from "../services/marketData/marketDataProvider.js";
 
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -23,10 +24,16 @@ async function withPortfolioLock(key, action) {
 
 const transactionsUnsupported = (error) => /Transaction numbers are only allowed on a replica set member or mongos|does not support transactions/i.test(error?.message || "");
 const getQuotesForHoldings = async (holdings) => {
-  const keys = [...new Set(holdings.map((holding) => holding.instrumentKey).filter(Boolean))];
+  const bySymbol = new Map();
+  for (const holding of holdings) {
+    const key = holding.instrumentKey || `NSE_EQ|${holding.symbol}`;
+    if (!bySymbol.has(key)) bySymbol.set(key, []);
+    bySymbol.get(key).push(holding.instrumentKey);
+  }
+  const keys = [...bySymbol.keys()];
   const quoteBatches = [];
   for (let index = 0; index < keys.length; index += 100) quoteBatches.push(await getInstrumentQuotes(keys.slice(index, index + 100)));
-  return quoteBatches.flat();
+  return quoteBatches.flat().flatMap((quote) => (bySymbol.get(quote.instrumentKey) || []).map((instrumentKey) => ({ ...quote, instrumentKey })));
 };
 
 export const getHoldings = asyncRoute(async (req, res) => {
@@ -44,27 +51,71 @@ export const getPortfolioSummary = asyncRoute(async (req, res) => {
     Holding.find({ userId: req.user._id }).lean(),
     Transaction.find({ userId: req.user._id }).select("transactionType totalAmount realizedProfitLoss").lean(),
   ]);
-  const quotes = holdings.length ? await getQuotesForHoldings(holdings) : [];
+
+  const realizedProfitLoss = round2(transactions.reduce((sum, transaction) => sum + (transaction.realizedProfitLoss || 0), 0));
+  const totalInvestedCapital = round2(transactions.filter((transaction) => transaction.transactionType === "BUY").reduce((sum, transaction) => sum + (transaction.totalAmount || 0), 0));
+
+  if (!holdings.length) {
+    return res.json({
+      summary: {
+        totalInvested: 0,
+        investedCapital: totalInvestedCapital,
+        currentValue: 0,
+        realizedProfitLoss,
+        unrealizedProfitLoss: 0,
+        totalProfitLoss: realizedProfitLoss,
+        returnPercent: 0,
+        todayProfitLoss: 0,
+        pricesAvailable: true,
+        previousClosesAvailable: true,
+        updatedAt: new Date().toISOString(),
+      },
+    });
+  }
+
+  const quotes = await getQuotesForHoldings(holdings);
   const quoteByKey = new Map(quotes.map((quote) => [quote.instrumentKey, quote]));
-  const totalInvested = round2(holdings.reduce((sum, holding) => sum + holding.quantity * holding.averagePrice, 0));
+  const totalInvested = round2(holdings.reduce((sum, holding) => sum + holding.quantity * (holding.averagePrice || 0), 0));
+
   const allCurrentPrices = holdings.every((holding) => Number.isFinite(quoteByKey.get(holding.instrumentKey)?.price));
   const allPreviousCloses = holdings.every((holding) => Number.isFinite(quoteByKey.get(holding.instrumentKey)?.prevClose));
-  const currentValue = allCurrentPrices ? round2(holdings.reduce((sum, holding) => sum + holding.quantity * quoteByKey.get(holding.instrumentKey).price, 0)) : null;
-  const unrealizedProfitLoss = currentValue === null ? null : round2(currentValue - totalInvested);
-  const realizedProfitLoss = round2(transactions.reduce((sum, transaction) => sum + (transaction.realizedProfitLoss || 0), 0));
-  const totalProfitLoss = unrealizedProfitLoss === null ? null : round2(realizedProfitLoss + unrealizedProfitLoss);
-  const totalInvestedCapital = round2(transactions.filter((transaction) => transaction.transactionType === "BUY").reduce((sum, transaction) => sum + transaction.totalAmount, 0));
-  const todayProfitLoss = allPreviousCloses ? round2(holdings.reduce((sum, holding) => {
+
+  // If live quotes exist, calculate current value. If a quote is temporarily missing, fall back to holding averagePrice
+  const currentValue = round2(holdings.reduce((sum, holding) => {
+    const q = quoteByKey.get(holding.instrumentKey);
+    const price = Number.isFinite(q?.price) ? q.price : (holding.averagePrice || 0);
+    return sum + holding.quantity * price;
+  }, 0));
+
+  const unrealizedProfitLoss = round2(currentValue - totalInvested);
+  const totalProfitLoss = round2(realizedProfitLoss + unrealizedProfitLoss);
+
+  const todayProfitLoss = round2(holdings.reduce((sum, holding) => {
     const quote = quoteByKey.get(holding.instrumentKey);
-    return sum + holding.quantity * (quote.price - quote.prevClose);
-  }, 0)) : null;
-  res.json({ summary: {
-    totalInvested, investedCapital: totalInvestedCapital, currentValue, realizedProfitLoss,
-    unrealizedProfitLoss, totalProfitLoss,
-    returnPercent: totalProfitLoss === null || totalInvestedCapital <= 0 ? null : round2(totalProfitLoss / totalInvestedCapital * 100),
-    todayProfitLoss, pricesAvailable: allCurrentPrices, previousClosesAvailable: allPreviousCloses,
-    updatedAt: new Date().toISOString(),
-  } });
+    if (quote && Number.isFinite(quote.price) && Number.isFinite(quote.prevClose)) {
+      return sum + holding.quantity * (quote.price - quote.prevClose);
+    }
+    return sum;
+  }, 0));
+
+  const baseCapital = totalInvestedCapital > 0 ? totalInvestedCapital : totalInvested;
+  const returnPercent = baseCapital > 0 ? round2((totalProfitLoss / baseCapital) * 100) : 0;
+
+  res.json({
+    summary: {
+      totalInvested,
+      investedCapital: totalInvestedCapital,
+      currentValue,
+      realizedProfitLoss,
+      unrealizedProfitLoss,
+      totalProfitLoss,
+      returnPercent,
+      todayProfitLoss,
+      pricesAvailable: allCurrentPrices,
+      previousClosesAvailable: allPreviousCloses,
+      updatedAt: new Date().toISOString(),
+    },
+  });
 });
 
 export const getPortfolioAllocation = asyncRoute(async (req, res) => {
@@ -72,19 +123,26 @@ export const getPortfolioAllocation = asyncRoute(async (req, res) => {
   if (!holdings.length) return res.json({ allocation: [], currentValue: 0, pricesAvailable: true });
   const quotes = await getQuotesForHoldings(holdings);
   const quoteByKey = new Map(quotes.map((quote) => [quote.instrumentKey, quote]));
-  if (holdings.some((holding) => !Number.isFinite(quoteByKey.get(holding.instrumentKey)?.price))) {
-    return res.json({ allocation: [], currentValue: null, pricesAvailable: false });
-  }
+
   const allocation = holdings.reduce((groups, holding) => {
     const quote = quoteByKey.get(holding.instrumentKey);
-    const value = round2(holding.quantity * quote.price);
-    const group = groups.get(quote.sector || "Other") || { sector: quote.sector || "Other", value: 0 };
+    const price = Number.isFinite(quote?.price) ? quote.price : (holding.averagePrice || 0);
+    const sector = quote?.sector || "Other";
+    const value = round2(holding.quantity * price);
+    const group = groups.get(sector) || { sector, value: 0 };
     group.value = round2(group.value + value);
-    groups.set(group.sector, group);
+    groups.set(sector, group);
     return groups;
   }, new Map());
-  const total = [...allocation.values()].reduce((sum, group) => sum + group.value, 0);
-  res.json({ allocation: [...allocation.values()].map((group) => ({ ...group, sharePercent: total ? round2(group.value / total * 100) : 0 })), currentValue: total, pricesAvailable: true });
+  const total = round2([...allocation.values()].reduce((sum, group) => sum + group.value, 0));
+  res.json({
+    allocation: [...allocation.values()].map((group) => ({
+      ...group,
+      sharePercent: total > 0 ? round2((group.value / total) * 100) : 0,
+    })),
+    currentValue: total,
+    pricesAvailable: holdings.every((holding) => Number.isFinite(quoteByKey.get(holding.instrumentKey)?.price)),
+  });
 });
 
 export const getPortfolioPerformance = asyncRoute(async (req, res) => {
@@ -96,12 +154,12 @@ export const getPortfolioPerformance = asyncRoute(async (req, res) => {
     const batch = await Promise.all(instrumentKeys.slice(index, index + 4).map(async (key) => {
       const related = transactions.find((transaction) => transaction.instrumentKey === key);
       const result = await getHistoricalCandles(related.symbol, "1Y", key);
-      return [key, result.ohlc || []];
+      return [key, result.points || []];
     }));
     histories.push(...batch);
   }
   const historyByKey = new Map(histories);
-  const dates = [...new Set(histories.flatMap(([, candles]) => candles.map((candle) => String(candle.time).slice(0, 10))))].sort();
+  const dates = [...new Set(histories.flatMap(([, history]) => history.map((point) => point.date)))].sort();
   const points = dates.map((date) => {
     let value = 0;
     let complete = true;
@@ -109,9 +167,9 @@ export const getPortfolioPerformance = asyncRoute(async (req, res) => {
       const relevant = transactions.filter((transaction) => transaction.instrumentKey === key && String(transaction.timestamp).slice(0, 10) <= date);
       const quantity = relevant.reduce((sum, transaction) => sum + (transaction.transactionType === "BUY" ? transaction.quantity : -transaction.quantity), 0);
       if (quantity <= 0) continue;
-      const candle = historyByKey.get(key)?.find((item) => String(item.time).slice(0, 10) === date);
-      if (!candle) { complete = false; continue; }
-      value += quantity * candle.close;
+      const point = historyByKey.get(key)?.find((item) => item.date === date);
+      if (!point || !Number.isFinite(point.price)) { complete = false; continue; }
+      value += quantity * point.price;
     }
     return { date, value: complete ? round2(value) : null, complete };
   });
@@ -123,7 +181,7 @@ export const createTransaction = asyncRoute(async (req, res) => {
   const transactionType = String(req.body?.transactionType || "").toUpperCase();
   const quantity = Number(req.body?.quantity);
   const price = Number(req.body?.price);
-  const idempotencyKey = String(req.get("Idempotency-Key") || req.body?.idempotencyKey || "").trim();
+  const requestedIdempotencyKey = String(req.get("Idempotency-Key") || req.body?.idempotencyKey || "").trim();
 
   if (!symbol || !["BUY", "SELL"].includes(transactionType)) {
     return res.status(400).json({ ok: false, message: "Choose a stock and a BUY or SELL transaction." });
@@ -134,7 +192,8 @@ export const createTransaction = asyncRoute(async (req, res) => {
   if (!Number.isFinite(price) || price <= 0 || price > 100_000_000) {
     return res.status(400).json({ ok: false, message: "Enter a valid price greater than zero." });
   }
-  if (idempotencyKey && !/^[A-Za-z0-9._:-]{8,100}$/.test(idempotencyKey)) return res.status(400).json({ ok: false, message: "Invalid transaction idempotency key." });
+  if (requestedIdempotencyKey && !/^[A-Za-z0-9._:-]{8,100}$/.test(requestedIdempotencyKey)) return res.status(400).json({ ok: false, message: "Invalid transaction idempotency key." });
+  const idempotencyKey = requestedIdempotencyKey || randomUUID();
 
   if (idempotencyKey) {
     const existing = await Transaction.findOne({ userId: req.user._id, idempotencyKey }).lean();
@@ -143,7 +202,9 @@ export const createTransaction = asyncRoute(async (req, res) => {
 
   const instrument = await verifyPortfolioInstrument(symbol, String(req.body?.instrumentKey || ""));
   const userId = req.user._id;
-  const instrumentKey = instrument.instrument_key;
+  const requestedInstrumentKey = String(req.body?.instrumentKey || "").trim();
+  const isLegacyKey = requestedInstrumentKey !== instrument.instrument_key && /^(NSE|BSE)_EQ\|[A-Za-z0-9&-]{1,25}$/.test(requestedInstrumentKey) && requestedInstrumentKey.split("|").at(-1).toUpperCase() === symbol;
+  const instrumentKey = isLegacyKey ? requestedInstrumentKey : instrument.instrument_key;
   const session = await mongoose.startSession();
   let savedTransaction;
   let updatedHolding;

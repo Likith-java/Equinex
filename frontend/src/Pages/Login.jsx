@@ -294,7 +294,7 @@ function Login() {
                     <span className="market-glance-eyebrow">INDIAN INDICES</span>
                     <h2 id="market-glance-title">Market Glance</h2>
                     <p className="market-glance-status" role="status">
-                      {marketStatus.connected ? "Live data from Upstox" : marketStatus.message}
+                      {marketStatus.configured ? "Market data from IndianAPI" : marketStatus.message}
                     </p>
                   </div>
                 </div>

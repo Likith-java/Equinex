@@ -64,12 +64,14 @@
 .holding-row {
   display: grid;
   grid-template-columns:
-    2fr
-    0.7fr
-    1.2fr
-    1.3fr
-    1.3fr
-    1.3fr;
+    minmax(140px, 1.8fr)
+    0.55fr
+    0.95fr
+    0.95fr
+    1fr
+    1fr
+    1fr
+    32px;
 
   align-items: center;
   gap: 15px;
@@ -131,7 +133,7 @@
 
   .holdings-header,
   .holding-row {
-    min-width: 850px;
+    min-width: 1120px;
   }
 }
 
@@ -157,7 +159,7 @@
   }
 
   .holding-row {
-    min-width: 850px;
+    min-width: 1120px;
   }
 }
 
@@ -396,7 +398,7 @@
 /* Holdings table: extra narrow column for the remove button */
 .holdings-header,
 .holding-row {
-  grid-template-columns: 2fr 0.7fr 1.2fr 1.3fr 1.3fr 1.3fr 48px;
+  grid-template-columns: minmax(140px, 1.8fr) 0.55fr 0.95fr 0.95fr 1fr 1fr 1fr 48px;
 }
 
 .holding-remove {
@@ -578,7 +580,7 @@
 @media (max-width: 1000px) {
   .holdings-header,
   .holding-row {
-    min-width: 900px;
+    min-width: 1120px;
   }
 
   .portfolio-add-form {

@@ -10,9 +10,22 @@ export const formatNumber = (value, digits = 2) =>
     maximumFractionDigits: digits,
   });
 
-// +1.24%  /  -0.28%
+export const parseCleanNumber = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string") {
+    const cleaned = value.replace(/[₹$,\s%]/g, "").trim();
+    if (!cleaned) return null;
+    const parsed = parseFloat(cleaned);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+};
+
+// +1.24%  /  -0.28%  /  0.00%
 export const formatPercent = (value, digits = 2) => {
-  const n = Number(value || 0);
+  const n = parseCleanNumber(value);
+  if (n === null) return "—";
   return `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;
 };
 
@@ -25,7 +38,11 @@ export const formatVolume = (value) => {
   return String(n);
 };
 
-export const changeClass = (value) => (Number(value) >= 0 ? "positive" : "negative");
+export const changeClass = (value) => {
+  const n = parseCleanNumber(value);
+  if (n === null) return "";
+  return n >= 0 ? "positive" : "negative";
+};
 
 // Turns a list of numbers into an SVG path that fills a width x height box.
 export function pointsToPath(points, width = 600, height = 160, pad = 12) {
