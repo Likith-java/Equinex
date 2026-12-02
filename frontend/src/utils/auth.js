@@ -60,9 +60,6 @@ const getUsers = () => {
   return Array.isArray(users) ? users : [];
 };
 
-const saveUsers = (users) =>
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-
 const publicUser = (user) => {
   if (!user) return null;
   // eslint-disable-next-line no-unused-vars
@@ -257,33 +254,38 @@ export async function fetchUserProfile() {
 }
 
 // ----- Update User ----------------------------------------------------------
-export function updateCurrentUser(changes) {
-  const current = getCurrentUser();
-  if (!current) return { ok: false, error: "You are not logged in." };
-
-  // Email and phone are immutable once set
-  // eslint-disable-next-line no-unused-vars
-  const { email: _email, phone: _phone, ...allowed } = changes;
-  const updated = { ...current, ...allowed };
-
-  const storage = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage;
-  storage.setItem(CURRENT_USER_KEY, JSON.stringify(updated));
-
-  const users = getUsers();
-  const index = users.findIndex((u) => u.id === current.id || u._id === current.id);
-  if (index !== -1) {
-    users[index] = { ...users[index], ...allowed };
-    saveUsers(users);
+export async function updateCurrentUser(changes) {
+  if (!getCurrentUser()) return { ok: false, error: "You are not logged in." };
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/profile`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(changes),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) return { ok: false, error: data.message || "Could not update profile." };
+    const storage = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage;
+    storage.setItem(CURRENT_USER_KEY, JSON.stringify(data.user));
+    notify();
+    return { ok: true, user: data.user };
+  } catch {
+    return { ok: false, error: "Cannot reach the server. Is the backend running?" };
   }
-
-  notify();
-  return { ok: true, user: updated };
 }
 
 // ----- Change Password ------------------------------------------------------
-export async function changePassword() {
-  // Can be extended to backend endpoint if needed
-  return { ok: true };
+export async function changePassword(currentPassword, newPassword) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/change-password`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    const data = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true } : { ok: false, error: data.message || "Could not update password." };
+  } catch {
+    return { ok: false, error: "Cannot reach the server. Is the backend running?" };
+  }
 }
 
 // ----- Per-User Storage Helpers --------------------------------------------

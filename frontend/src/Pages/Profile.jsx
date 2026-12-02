@@ -50,7 +50,7 @@ function Profile() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSave = () => {
+      const handleSave = async () => {
     // Accounts made before usernames existed may still have none.
     if (!lockedUsername && username.trim()) {
       const usernameProblem = validateUsername(username);
@@ -61,7 +61,7 @@ function Profile() {
       }
     }
 
-    const result = updateCurrentUser({
+        const result = await updateCurrentUser({
       fullName: name.trim(),
       ...(!lockedUsername && username.trim() ? { username: username.trim() } : {}),
       dob,

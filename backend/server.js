@@ -12,6 +12,11 @@ import indicesRoutes from "./routes/indicesRoutes.js";
 import portfolioRoutes from "./routes/portfolioRoutes.js";
 import stockRoutes from "./routes/stockRoutes.js";
 import upstoxRoutes from "./routes/upstoxRoutes.js";
+import noteRoutes from "./routes/notes.js";
+import newsRoutes from "./routes/news.js";
+import notificationRoutes from "./routes/notifications.js";
+import eventRoutes from "./routes/events.js";
+import { startReminders } from "./jobs/reminders.js";
 import { MarketDataError } from "./services/marketData/marketDataProvider.js";
 import { initializeUpstoxToken, UpstoxError } from "./services/upstoxService.js";
 import { attachMarketSocketService } from "./services/marketSocketService.js";
@@ -115,6 +120,10 @@ app.use("/api/indices", indicesRoutes);
 app.use("/api/portfolio", portfolioRoutes);
 app.use("/api/stocks", stockRoutes);
 app.use("/api/upstox", upstoxRoutes);
+app.use("/api/notes", noteRoutes);
+app.use("/api/news", newsRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/events", eventRoutes);
 
 app.get("/api/health", (_req, res) => {
   const states = { 0: "disconnected", 1: "connected", 2: "connecting", 3: "disconnecting" };
@@ -176,6 +185,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 if (!process.env.INDIANAPI_KEY?.trim()) console.warn("[Config] Market data API is not configured. Add INDIANAPI_KEY to backend/.env.");
 async function startServer() {
   await connectDB();
+  startReminders();
   await initializeUpstoxToken();
   const server = createServer(app);
   attachMarketSocketService(server);

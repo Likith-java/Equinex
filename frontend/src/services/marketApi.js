@@ -197,7 +197,8 @@ export async function getIndex(name) {
 }
 
 export async function getCalendarEvents() {
-  return [];
+  const remote = await request("/", {}, `${API_BASE}/api/events`);
+  return Array.isArray(remote) ? remote : [];
 }
 
 export async function getNews() {

@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./MarketCalendar.css";
 import NewsModal from "../Components/NewsModal";
 import useAsyncData from "../hooks/useAsyncData";
 import { getCalendarEvents, getNews } from "../services/marketApi";
-import { readUserJSON } from "../utils/auth";
+import { fetchNotes } from "../services/notesApi";
 import { timeAgo, toISODate } from "../utils/format";
 
 const NEWS_FILTERS = ["All", "Top News", "Company News", "Economy", "Global Markets", "Sector News"];
@@ -22,7 +22,10 @@ function MarketEvents() {
   const { data: news, loading: newsLoading, error: newsError } = useAsyncData(getNews, [newsRefresh]);
   const { data: events } = useAsyncData(getCalendarEvents, []);
 
-  const notes = readUserJSON("equinex-calendar-notes", []);
+  const [notes, setNotes] = useState([]);
+useEffect(() => {
+  fetchNotes().then(setNotes).catch(() => {});
+}, []);
   const today = new Date();
   const todayISO = toISODate(today);
 

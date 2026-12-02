@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import {
@@ -28,6 +28,8 @@ import {
 } from "../utils/auth";
 import MarketScene from "./MarketScene";
 import PageTransition from "./PageTransition";
+import { fetchNotifications, markNotificationRead, markAllNotificationsRead } from "../services/notificationsApi";
+import { timeAgo } from "../utils/format";
 import "../Dashboard.css";
 import "./AppLayout.css";
 import "./PageLayout.css";
@@ -109,6 +111,14 @@ function AppShell() {
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notifications, setNotifications] = useState(loadNotifications);
+    const refreshNotifications = useCallback(() => fetchNotifications()
+        .then((items) => setNotifications(items.map((item) => ({
+            ...item,
+            id: item.id || item._id,
+            time: item.createdAt ? timeAgo(item.createdAt) : "Just now",
+            destination: item.destination || "/market-calendar/full",
+        }))))
+        .catch(() => {}), []);
 
     // The account that is logged in right now (name shown in the navbar).
     const [user, setUser] = useState(getCurrentUser);
@@ -189,8 +199,13 @@ function AppShell() {
 
         checkReminders();
         const timer = window.setInterval(checkReminders, 15000);
-        return () => window.clearInterval(timer);
-    }, []);
+        refreshNotifications();
+        const notificationTimer = window.setInterval(refreshNotifications, 30000);
+        return () => {
+            window.clearInterval(timer);
+            window.clearInterval(notificationTimer);
+        };
+    }, [refreshNotifications]);
 
     // Lock the browser window itself (the app scrolls inside the content area).
     // This is what stops the coloured strip showing above/below when scrolling.
@@ -234,15 +249,17 @@ function AppShell() {
 
 
     const markAllAsRead = () => {
-        setNotifications([]);
+        setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+        markAllNotificationsRead().catch(() => {});
     };
 
 
-    // Opening a notification removes it from the list.
+    // Opening a notification marks it as read before navigating.
     const openNotification = (notification) => {
         setNotifications((current) =>
-            current.filter((item) => item.id !== notification.id)
+            current.map((item) => item.id === notification.id ? { ...item, read: true } : item)
         );
+        markNotificationRead(notification.id).catch(() => {});
 
         localStorage.setItem(
             "equinex-selected-notification",
