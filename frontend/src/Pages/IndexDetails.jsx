@@ -27,6 +27,16 @@ function IndexDetails() {
     );
   }
 
+  if (!Number.isFinite(index.value)) {
+    return (
+      <div className="index-details-page">
+        <Link to="/markets" className="index-back-button">â† Back to Markets</Link>
+        <h1>{name}</h1>
+        <p>{index.unavailableReason || "Market index data is currently unavailable."}</p>
+      </div>
+    );
+  }
+
   const path = pointsToPath(index.trend, 600, 160, 14);
   const rising = index.changePercent >= 0;
   const color = rising ? "#00d897" : "#f0616d";
@@ -37,6 +47,7 @@ function IndexDetails() {
 
       <h1>{name}</h1>
       <p className="index-details-description">{index.description}</p>
+      <small>{index.source || "Market data"} · delayed{index.timestamp ? ` · ${index.timestamp}` : ""}</small>
 
       <section className="index-details-card">
         <p>Index Value</p>

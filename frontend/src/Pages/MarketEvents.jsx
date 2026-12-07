@@ -17,8 +17,9 @@ function MarketEvents() {
   const [filter, setFilter] = useState("All");
   const [openNews, setOpenNews] = useState(null);
   const [search, setSearch] = useState("");
+  const [newsRefresh, setNewsRefresh] = useState(0);
 
-  const { data: news } = useAsyncData(getNews, []);
+  const { data: news, loading: newsLoading, error: newsError } = useAsyncData(getNews, [newsRefresh]);
   const { data: events } = useAsyncData(getCalendarEvents, []);
 
   const [notes, setNotes] = useState([]);
@@ -68,7 +69,12 @@ useEffect(() => {
         <section className="gcal-news">
           <div className="gcal-news-heading">
             <h2>Latest Market News</h2>
-            <input type="search" placeholder="Search news..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search news" />
+            <div className="gcal-news-controls">
+              <input type="search" placeholder="Search news..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search news" />
+              <button type="button" className="gcal-news-refresh" onClick={() => setNewsRefresh((value) => value + 1)} disabled={newsLoading}>
+                {newsLoading ? "Loading…" : "Refresh"}
+              </button>
+            </div>
           </div>
 
           <div className="gcal-news-filters">
@@ -80,7 +86,11 @@ useEffect(() => {
           </div>
 
           <div className="gcal-news-list">
-            {visibleNews.length > 0 ? (
+            {newsLoading ? (
+              <p className="gcal-empty" role="status">Loading financial news…</p>
+            ) : newsError ? (
+              <p className="gcal-empty gcal-news-error" role="alert">{newsError.message || "News is unavailable. Please try again."}</p>
+            ) : visibleNews.length > 0 ? (
               visibleNews.map((item) => (
                 <article
                   className="gcal-news-row news-clickable"
@@ -95,16 +105,17 @@ useEffect(() => {
                     }
                   }}
                 >
-                  <div className={`gcal-news-icon ${item.color}`}>{item.icon}</div>
+                  {item.imageUrl ? <img className="gcal-news-thumbnail" src={item.imageUrl} alt="" loading="lazy" /> : <div className="gcal-news-icon">{item.symbol?.slice(0, 1) || "N"}</div>}
                   <div className="gcal-news-copy">
                     <h3>{item.title}</h3>
+                    {item.summary && <p className="gcal-news-summary">{item.summary}</p>}
                     <p>{item.source} · {timeAgo(item.publishedAt)}</p>
                   </div>
-                  <span className="gcal-news-tag">{item.symbol}</span>
+                  <span className="gcal-news-tag">{item.symbol || item.category}</span>
                 </article>
               ))
             ) : (
-              <p className="gcal-empty">No news found. Try another search or category.</p>
+              <p className="gcal-empty">{news?.length ? "No news matches this search or category." : "No articles are currently available."}</p>
             )}
           </div>
         </section>

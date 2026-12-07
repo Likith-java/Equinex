@@ -10,6 +10,8 @@ const publicUser = (user) => ({
   email: user.email,
   username: user.username,
   phone: user.phone,
+  dob: user.dob ? user.dob.toISOString().slice(0, 10) : "",
+  gender: user.gender,
   city: user.city,
   experience: user.experience,
   horizon: user.horizon,
@@ -141,5 +143,53 @@ export const getUserProfile = async (req, res) => {
     }
     console.error("Profile error:", error.message);
     return res.status(500).json({ ok: false, message: "Could not fetch profile." });
+  }
+};
+
+export const updateUserProfile = async (req, res) => {
+  if (!isDatabaseReady()) return databaseUnavailable(res);
+  const allowed = ["fullName", "dob", "gender", "city", "experience", "horizon"];
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ ok: false, message: "User not found." });
+    for (const field of allowed) {
+      if (req.body?.[field] === undefined) continue;
+      if (field === "fullName" || field === "city") {
+        const value = String(req.body[field]).trim();
+        if (!value) return res.status(400).json({ ok: false, message: `${field === "fullName" ? "Full name" : "City"} cannot be empty.` });
+        user[field] = value;
+      } else {
+        user[field] = req.body[field];
+      }
+    }
+    await user.save();
+    return res.json({ ok: true, user: publicUser(user) });
+  } catch (error) {
+    if (error.name === "ValidationError") return res.status(400).json({ ok: false, message: error.message });
+    console.error("Profile update error:", error.message);
+    return res.status(500).json({ ok: false, message: "Could not update profile." });
+  }
+};
+
+export const changeUserPassword = async (req, res) => {
+  const currentPassword = typeof req.body?.currentPassword === "string" ? req.body.currentPassword : "";
+  const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+  if (!currentPassword || !newPassword) return res.status(400).json({ ok: false, message: "Enter your current and new password." });
+  if (newPassword.length < 8 || Buffer.byteLength(newPassword, "utf8") > 72 || !/^[A-Z]/.test(newPassword) || !/\d/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+    return res.status(400).json({ ok: false, message: "New password must start with a capital letter and include a number and a special character." });
+  }
+  if (currentPassword === newPassword) return res.status(400).json({ ok: false, message: "New password must be different from the current one." });
+  if (!isDatabaseReady()) return databaseUnavailable(res);
+  try {
+    const user = await User.findById(req.user._id).select("+password");
+    if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+      return res.status(401).json({ ok: false, message: "Your current password is incorrect." });
+    }
+    user.password = await bcrypt.hash(newPassword, 12);
+    await user.save();
+    return res.json({ ok: true, message: "Password updated." });
+  } catch (error) {
+    console.error("Password update error:", error.message);
+    return res.status(500).json({ ok: false, message: "Could not update password." });
   }
 };

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./Profile.css";
 import "./Extrastyle.css";
 import { changePassword, validatePassword } from "../utils/auth";
+import { apiRequest } from "../services/apiClient";
 
 // Small helpers for the on/off switches saved in localStorage.
 const readFlag = (key, fallback = true) => {
@@ -28,6 +29,29 @@ function Settings() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [passwordSaved, setPasswordSaved] = useState(false);
+  const [upstox, setUpstox] = useState({ connected: false, authorizationConfigured: false, message: "Checking Upstox connection…" });
+  const [upstoxBusy, setUpstoxBusy] = useState(false);
+  const [upstoxError, setUpstoxError] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get("upstox");
+    return result && result !== "connected"
+      ? "Upstox could not be connected. Check the API settings and try again."
+      : "";
+  });
+
+  useEffect(() => {
+    apiRequest("/upstox/status").then(setUpstox).catch((error) => setUpstox((current) => ({ ...current, message: error.message })));
+    const result = new URLSearchParams(window.location.search).get("upstox");
+    if (result) window.history.replaceState({}, document.title, window.location.pathname);
+  }, []);
+
+  const connectUpstox = async () => {
+    setUpstoxBusy(true);
+    setUpstoxError("");
+    try {
+      const result = await apiRequest("/upstox/connect", { auth: true, method: "POST" });
+      window.location.assign(result.authorizationUrl);
+    } catch (error) { setUpstoxError(error.message); setUpstoxBusy(false); }
+  };
 
   const saveFlag = (key, value, setter) => {
     setter(value);
@@ -143,6 +167,22 @@ function Settings() {
             label: "Enable AI analysis updates",
           })}
 
+        </section>
+
+        <section className="settings-card">
+          <div className="profile-section-heading">
+            <div>
+              <span className="profile-label">MARKET DATA</span>
+              <h2>Upstox connection</h2>
+              <p>{upstox.message}</p>
+              {upstox.tokenExpiresAt && <p>Access token expires {new Date(upstox.tokenExpiresAt).toLocaleString()}.</p>}
+            </div>
+          </div>
+          <button type="button" className="save-button" onClick={connectUpstox} disabled={upstoxBusy || !upstox.authorizationConfigured}>
+            {upstoxBusy ? "Connecting…" : upstox.connected ? "Reconnect Upstox" : "Connect Upstox"} <span aria-hidden="true">↗</span>
+          </button>
+          {!upstox.authorizationConfigured && <p className="profile-field-hint">Configure UPSTOX_CLIENT_ID, UPSTOX_CLIENT_SECRET and UPSTOX_REDIRECT_URI in backend/.env first.</p>}
+          {upstoxError && <div className="form-error" role="alert">{upstoxError}</div>}
         </section>
 
         {/* ---------- Right: security + session ---------- */}

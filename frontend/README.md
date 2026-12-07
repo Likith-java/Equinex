@@ -1,8 +1,8 @@
 # Equinex
 
-**Equinex** is a stock market dashboard for Indian markets (NSE / BSE, prices in ₹). It combines live-style market data, AI-style trend and risk analysis, a personal portfolio tracker, a market calendar with news, and a tool that explains *why* a stock moved today.
+**Equinex** is a stock market dashboard for Indian markets (NSE / BSE, prices in ₹). It combines Upstox market data, portfolio tracking backed by MongoDB, market charts, and analytical tools.
 
-> **Demo project.** Equinex currently runs on built-in demo data. Prices, AI analysis, news and events are not real market data, and nothing in the app is financial advice.
+> **Market data:** Stock and index quotes and historical candles come from Upstox when the backend is authorized. If Upstox is not connected or a quote is missing, Equinex shows that data as unavailable. Portfolio holdings and trades require MongoDB. AI analysis, news, and calendar event providers are not connected.
 
 ---
 
@@ -15,7 +15,7 @@
 - [Backend contract](#backend-contract)
 - [Pages and routes](#pages-and-routes)
 - [Project structure](#project-structure)
-- [How data is stored (demo mode)](#how-data-is-stored-demo-mode)
+- [How data is stored](#how-data-is-stored)
 - [Password rules](#password-rules)
 - [Notes for the backend team](#notes-for-the-backend-team)
 - [Known limitations](#known-limitations)
@@ -42,7 +42,7 @@ A market overview with summary cards, the major indices, and Top Gainers.
 
 ### Portfolio
 - **Add holdings** by choosing a stock, quantity and buy price. Buying a stock you already hold merges it into one row and recalculates the weighted-average buy price.
-- **Remove holdings** at any time.
+- **Record sells** with a quantity and execution price; partial and full sales update shares and realized P/L while preserving transaction history.
 - A **"Personalised for you"** section based on your holdings and investor profile:
   - **Portfolio risk**: the AI risk labels (Low / Medium / High) weighted by each holding's share of your portfolio.
   - **Sector mix**: a breakdown of your holdings by sector.
@@ -108,19 +108,41 @@ A notifications list in the top bar and a full Notifications page. Open a notifi
 ### Install and run
 
 ```bash
-# 1. Clone the repository
-git clone <your-repository-url>
-cd <repository-folder>
-
-# 2. Install dependencies
+# In one terminal: start the backend
+cd backend
 npm install
-
-# 3. (Optional) create your local environment file
-cp .env.example .env
-
-# 4. Start the development server
 npm run dev
 ```
+
+```bash
+# In a second terminal: start the frontend
+cd frontend
+npm install
+npm run dev
+```
+
+Copy `backend/.env.example` to `backend/.env`, then set `MONGO_URI` and a random
+`JWT_SECRET` of at least 32 characters. Local MongoDB or MongoDB Atlas works;
+portfolio transactions use replica-set transactions when supported.
+
+For Upstox, create an API app and register the exact redirect URI from
+`UPSTOX_REDIRECT_URI` (default `http://localhost:8080/api/market/upstox/callback`).
+Set `UPSTOX_CLIENT_ID`, `UPSTOX_CLIENT_SECRET`, and `UPSTOX_TOKEN_ENCRYPTION_KEY`
+in `backend/.env`; generate the encryption key with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Start Equinex, sign in, and choose **Connect Upstox** on the Dashboard. Upstox
+access tokens expire at 3:30 AM the next day, so reconnect after expiry. API
+behavior and current data access depend on Upstox account permissions.
+
+Run the frontend checks with `npm test`, `npm run build`, and `npm run lint` from
+`frontend/`. With MongoDB connected and the backend running, `npm run test:api`
+from `backend/` runs the API integration checks; it creates temporary test
+accounts and cleans them up. Set `API_BASE_URL` if the backend is not on port
+8080.
 
 Open the address printed in the terminal (usually `http://localhost:5173`).
 
@@ -137,18 +159,17 @@ Open the address printed in the terminal (usually `http://localhost:5173`).
 
 ## Environment variables and the backend
 
-Equinex reads one environment variable:
+The frontend and backend read separate environment files:
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | Address of the backend API, for example `http://localhost:8000/api` |
+| `VITE_API_BASE_URL` | Optional backend origin for a separately hosted frontend (do not add `/api`) |
 
-- **Leave it empty** (the default) and Equinex uses its built-in demo data. This is the normal setup for development today.
-- **Set it** and every market-data call goes to that backend instead.
-- If the backend is set but a request fails, the app logs a warning and falls back to demo data, so the UI never breaks.
-- The Login page's **Market Glance** uses only successfully fetched `/indices` data; it shows an unavailable state rather than demo quotes when the API is missing or fails.
+Local development uses the Vite `/api` proxy to reach the backend on port 8080. For a separately hosted frontend, set `VITE_API_BASE_URL` to the backend origin in `frontend/.env`.
 
-Copy `.env.example` to `.env` and edit it. The `.env` file is ignored by Git, so it will never be committed.
+Copy `backend/.env.example` to `backend/.env`, then configure MongoDB and Upstox values there. Keep the file private; `.env` is ignored by Git.
+
+The backend accepts UPSTOX_ACCESS_TOKEN for a server-only legacy token, or UPSTOX_CLIENT_ID, UPSTOX_CLIENT_SECRET, and UPSTOX_REDIRECT_URI for OAuth. Register the exact callback URL for the backend port. Set UPSTOX_TOKEN_ENCRYPTION_KEY to a separate 64-character hex-encoded random key. OAuth tokens are encrypted with AES-256-GCM and persisted in MongoDB. Keep the encryption key stable across restarts. A persisted expired or rejected credential blocks fallback to the legacy .env token. Upstox tokens expire at 3:30 AM the following day.
 
 All market-data calls live in one file, `src/services/marketApi.js`. Pages never hold prices themselves.
 
@@ -156,29 +177,37 @@ All market-data calls live in one file, `src/services/marketApi.js`. Pages never
 
 ## Backend contract
 
-When `VITE_API_BASE_URL` is set, the frontend expects these endpoints:
+The frontend calls these endpoints on `VITE_API_BASE_URL`:
 
 | Endpoint | Returns |
 |---|---|
-| `GET /stocks` | List of stocks |
-| `GET /stocks/:symbol` | One stock |
-| `GET /stocks/:symbol/history?period=` | Chart data (`period` is `1D`, `1W`, `1M`, `1Y` or `5Y`) |
-| `GET /stocks/:symbol/analysis` | AI analysis for a stock |
-| `GET /indices` | List of indices |
-| `GET /market/indices` | Live indices as `{ success: true, data: [{ symbol, value, change, changePercent, lastUpdated }] }` |
-| `GET /indices/:name` | One index |
-| `GET /global-markets` | Optional verified exchange data for the global markets globe |
-| `GET /events` | Market calendar events |
-| `GET /news` | News items |
+| `GET /api/market/status` | Upstox authorization status without credentials |
+| `GET /api/market/stocks` | Live quotes for featured instruments |
+| `GET /api/market/stocks/search?q=` or `/api/market/search?q=` | Search current instruments and live quotes |
+| `GET /api/market/quotes?instrumentKeys=` / `POST /api/market/quotes` | Quotes for verified instrument keys |
+| `GET /api/market/gainers` / `GET /api/market/losers` | Featured instruments sorted by live daily change |
+| `GET /api/market/stocks/:symbol` | One live quote |
+| `GET /api/market/stocks/:symbol/history?period=` | Historical candles (`1D`, `1W`, `1M`, `3M`, `6M`, `1Y`) |
+| `GET /api/market/history/:instrumentKey?period=` | Historical candles by verified instrument key |
+| `GET /api/market/indices` | NIFTY 50, SENSEX, BANK NIFTY matched against the daily instrument master |
+| `GET /api/market/upstox/auth-url` | Authenticated OAuth start URL |
+| `GET /api/market/upstox/token-status` | Safe token connection, expiry, storage, and auth method status |
+| `GET /api/market/upstox/callback` | OAuth code exchange callback |
+| `POST /api/market/stream-ticket` | Authenticated, one-use WebSocket ticket |
+| `GET /api/portfolio/holdings` | Authenticated user's MongoDB holdings |
+| `GET /api/portfolio/summary` | Authenticated portfolio value, daily, realized, and unrealized P/L |
+| `GET /api/portfolio/allocation` | Authenticated allocation from current quotes |
+| `GET /api/portfolio/performance` | One-year portfolio history from transactions and market candles |
+| `GET /api/portfolio/transactions` | Authenticated user's recent MongoDB transactions |
+| `POST /api/portfolio/transactions`, `/buy`, `/sell` | Record a transaction and update weighted-average cost and realized P/L |
+
+Portfolio requests use the existing JWT and ignore any frontend-supplied user ID. Provide an `Idempotency-Key` header on transaction writes to make retries safe. Mongo replica sets use native sessions; standalone MongoDB deployments use a per-process serialized fallback with rollback, so use a replica set for multi-instance deployments.
 
 Response shapes:
 
 ```text
-Stock          { symbol, company, exchange, sector, price, prevClose, change,
-                 changePercent, open, high, low, volume, previousVolume }
-
-Analysis       { trend: "BUY" | "HOLD" | "SELL", confidence: 0-100,
-                 risk: "Low" | "Medium" | "High", insight }
+Stock          { symbol, company, exchange, instrumentKey, price, prevClose, change,
+                 changePercent, open, high, low, volume, asOf }
 
 Index          { name, value, prevClose, change, changePercent, description,
                  trend: [numbers], asOf?: ISO timestamp }
@@ -187,7 +216,12 @@ Global market  Array of { id, indexName, value, changePercent?, asOf?,
                  sourceUrl? }; id is one of mumbai, london, new-york, tokyo,
                  singapore or hong-kong. Only return verified provider data.
 
-History        { labels: [string], data: [number] }
+History        { labels: [string], data: [number], ohlc: [{ time, open, high,
+                 low, close, volume }] }
+
+Holding        { userId, symbol, instrumentKey, quantity, averagePrice }
+Transaction    { userId, symbol, instrumentKey, transactionType, quantity,
+                 price, totalAmount, realizedProfitLoss, timestamp }
 
 CalendarEvent  { id, date: "YYYY-MM-DD", symbol, company, type, detail,
                  description, color,
@@ -252,11 +286,11 @@ Collaboration and More are public. Unknown URLs redirect to the dashboard.
 │   │                          PublicHeader, PageTitle, ScrollToTop, styles
 │   ├── Pages/                 One file (and stylesheet) per page
 │   ├── services/
-│   │   └── marketApi.js       All market data: demo data + backend calls
+│   │   └── marketApi.js       Upstox market data calls, with no synthetic quotes
 │   ├── hooks/                 useAsyncData, useIsLightTheme
 │   └── utils/
 │       ├── auth.js            Accounts, login, password rules, per-user storage
-│       ├── portfolioStore.js  Add / remove / read holdings
+│       ├── portfolioStore.js  Authenticated MongoDB holdings and transactions
 │       ├── historyStore.js    Analysis history (30-day retention)
 │       └── format.js          Currency, number, percent and date helpers
 ├── .env.example               Template for environment variables
@@ -267,15 +301,15 @@ Collaboration and More are public. Unknown URLs redirect to the dashboard.
 
 ---
 
-## How data is stored (demo mode)
+## How data is stored
 
-There is no backend yet, so everything a user creates is saved in the **browser's storage** on their own device:
+Portfolio holdings and transactions are stored in MongoDB and scoped to the authenticated user. Theme, watchlist, history, notifications, and calendar notes continue to use browser storage:
 
 | Data | Storage key |
 |---|---|
 | Accounts | `equinex-users` |
 | Signed-in session | `equinex-session` |
-| Portfolio holdings | `equinex-holdings` |
+| Watchlist | `equinex-watchlist` |
 | Analysis history | `equinex-analysis-history` |
 | Stock Change visit snapshots | `equinex-stock-change-history` |
 | Calendar notes | `equinex-calendar-notes` |
@@ -302,16 +336,16 @@ The rules are applied when a password is created or changed (Sign up and Setting
 ## Notes for the backend team
 
 - **Google sign-in** buttons are on the Login and Signup pages but are placeholders. They are intended to be connected by the backend.
-- **Authentication here is demo-only.** Passwords are hashed in the browser with SHA-256 and stored in local storage. A real backend must store accounts server-side and hash passwords with **bcrypt or argon2**.
+- Authentication and accounts use the Express backend, MongoDB, bcrypt, and JWT.
 - **Enforce the password rules on the server too.** The browser checks help users, but they are not a security control.
-- Accounts, portfolio holdings, analysis history, notifications and calendar notes are all stored locally today and would need real endpoints and database tables.
-- Keep the response shapes above, so the frontend works without changes.
+- Portfolio operations require a live MongoDB connection and a valid Equinex JWT.
+- Market APIs return unavailable errors when Upstox is not authorized; they never invent prices.
 
 ---
 
 ## Known limitations
 
-- All market data, AI analysis, news and events are **demo data**.
-- Accounts and user data live in the browser, so they are not shared across devices.
+- AI analysis, news, and calendar event providers are not connected.
+- OAuth authorization codes are single-use; exchanged access tokens are encrypted and persisted in MongoDB.
 - Google sign-in is not connected yet.
-- There are no automated tests yet.
+- Frontend unit tests cover the technical-analysis engine. The backend `npm run test:api` script covers authentication and portfolio transactions and requires a running MongoDB-backed API plus network access to Upstox instruments.

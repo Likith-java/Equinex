@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const connectDB = async () => {
   const uri = process.env.MONGO_URI;
-  if (!uri || uri.includes("YOUR_NEW_MONGODB_CONNECTION_STRING")) {
+  if (!uri || /YOUR_NEW_MONGODB_CONNECTION_STRING|<db_username>|<db_password>|<cluster-host>|<database>/i.test(uri)) {
     console.error("[Database] Set a valid MongoDB Atlas URI in backend/.env.");
     return false;
   }

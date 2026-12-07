@@ -1,6 +1,6 @@
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import useAsyncData from "../hooks/useAsyncData";
 import useIsLightTheme from "../hooks/useIsLightTheme";
 import { getAnalysis, getStock, getStockHistory } from "../services/marketApi";
@@ -38,20 +38,22 @@ function normalizeOhlcCandle(candle, fallbackTime) {
 
 function StockDetails() {
     const { stockName } = useParams();
+    const [searchParams] = useSearchParams();
+    const instrumentKey = searchParams.get("instrumentKey") || "";
     const symbol = String(stockName || "").toUpperCase();
     const isLightMode = useIsLightTheme();
     const { setCandlestick3DActive } = useOutletContext();
 
-    const [period, setPeriod] = useState("1D");
+    const [period, setPeriod] = useState("1M");
+    const [historyRetry, setHistoryRetry] = useState(0);
     const [chartMode, setChartMode] = useState("line");
     const [chartTab, setChartTab] = useState("chart");
 
     // Everything below comes from the market data layer (services/marketApi.js).
-    const { data: stock, loading } = useAsyncData(() => getStock(symbol), [symbol], 15000);
-    const { data: history } = useAsyncData(
-        () => getStockHistory(symbol, period),
-        [symbol, period],
-        15000
+    const { data: stock, loading } = useAsyncData(() => getStock(symbol, instrumentKey), [symbol, instrumentKey], 60000);
+    const { data: history, loading: historyLoading, error: historyError } = useAsyncData(
+        () => getStockHistory(symbol, period, instrumentKey),
+        [symbol, period, instrumentKey, historyRetry]
     );
     const { data: analysis } = useAsyncData(() => getAnalysis(symbol), [symbol]);
     const historyCandles = useMemo(
@@ -66,6 +68,10 @@ function StockDetails() {
     );
     const technicalCandles = useMemo(
         () => Array.isArray(history?.ohlc) ? history.ohlc.slice(-1000) : [],
+        [history]
+    );
+    const historyVolumes = useMemo(
+        () => Array.isArray(history?.points) ? history.points.map((point) => point.volume) : [],
         [history]
     );
     const sessionCandle = useMemo(
@@ -115,8 +121,8 @@ function StockDetails() {
     if (!stock) {
         return (
             <div className="stock-details">
-                <h1>Stock not found</h1>
-                <p>We could not find "{symbol}". Try searching from the Markets page.</p>
+                <h1>Live quote unavailable</h1>
+                <p>Market data is temporarily unavailable for "{symbol}". Check the symbol or try again shortly.</p>
                 <Link to="/markets">← Back to Markets</Link>
             </div>
         );
@@ -135,9 +141,10 @@ function StockDetails() {
                 <div className="stock-price">
                     <h2>{formatINR(stock.price)}</h2>
 
-                    <span className={changeClass(stock.changePercent)}>
-                        {formatPercent(stock.changePercent)}
+                    <span className={changeClass(stock.percentChange ?? stock.changePercent ?? 0)}>
+                        {Number.isFinite(stock.percentChange ?? stock.changePercent) ? formatPercent(stock.percentChange ?? stock.changePercent) : "Change unavailable"}
                     </span>
+                    <small>{stock.source || "Market data"} · {stock.dataStatus === "live" ? "LIVE" : stock.dataStatus === "delayed" ? "DELAYED" : stock.dataStatus === "end-of-day" ? "END-OF-DAY" : stock.dataStatus === "latest-available" ? "LATEST AVAILABLE" : "UNAVAILABLE"}{stock.asOf ? ` · ${stock.asOf}` : ""}</small>
                 </div>
             </div>
 
@@ -167,7 +174,7 @@ function StockDetails() {
 
                 <div className="chart-toolbar">
                     <div className="chart-tabs" role="group" aria-label="Chart timeframe">
-                        {["1D", "1W", "1M", "1Y", "5Y"].map((item) => (
+                        {["1D", "1W", "1M", "3M", "6M", "1Y", "5Y"].map((item) => (
                             <button
                                 type="button"
                                 key={item}
@@ -193,6 +200,8 @@ function StockDetails() {
                                 type="button"
                                 className={chartMode === "3d" ? "active" : ""}
                                 aria-pressed={chartMode === "3d"}
+                                disabled={!chartCandles.length}
+                                title={!chartCandles.length ? "OHLC candle data is unavailable for this stock." : undefined}
                                 onClick={() => selectChartMode("3d")}
                             >
                                 3D candles
@@ -201,7 +210,40 @@ function StockDetails() {
                     )}
                 </div>
 
-                {chartTab === "technical" ? (
+                {historyLoading ? (
+                    <div className="real-chart chart-loading-skeleton" role="status" aria-label="Loading price history" />
+                ) : historyError ? (
+                    <div className="stock-history-state" role="alert">
+                        <p>Historical prices are temporarily unavailable.</p>
+                        <button type="button" onClick={() => setHistoryRetry((attempt) => attempt + 1)}>Retry</button>
+                    </div>
+                ) : !history?.data?.length ? (
+                    <div className="stock-history-state" role="status">
+                        <p>{history?.unavailableReason || "No historical prices are available for this period."}</p>
+                        <button type="button" onClick={() => setHistoryRetry((attempt) => attempt + 1)}>Retry</button>
+                    </div>
+                ) : (
+                    chartTab === "chart" && chartMode === "line" && (
+                        <Suspense fallback={<div className="real-chart" aria-label="Loading chart" />}>
+                            <ChartAnimation
+                                labels={history.labels || []}
+                                values={history.data || []}
+                                positive={stock.changePercent >= 0}
+                                light={isLightMode}
+                                period={period}
+                                ohlc={history.ohlc || []}
+                                volumes={historyVolumes}
+                                ariaLabel={`${symbol} ${period} price history`}
+                            />
+                        </Suspense>
+                    )
+                )}
+
+                {!historyLoading && history?.points?.length > 0 && (
+                    <p className="stock-history-freshness">{history.source || "Market data"} {history.dataStatus === "end-of-day" ? "end-of-day" : "historical"} prices through {history.points[history.points.length - 1].date}</p>
+                )}
+
+                {!historyLoading && history?.data?.length && chartTab === "technical" ? (
                     <Suspense fallback={<div className="technical-analysis-loading">Loading indicators…</div>}>
                         <TechnicalAnalysis
                             candles={technicalCandles}
@@ -210,19 +252,9 @@ function StockDetails() {
                             light={isLightMode}
                         />
                     </Suspense>
-                ) : (
+                ) : !historyLoading && history?.data?.length && (
                     chartMode === "line" ? (
-                        <Suspense fallback={<div className="real-chart" aria-label="Loading chart" />}>
-                            <ChartAnimation
-                                labels={history?.labels || []}
-                                values={history?.data || []}
-                                positive={stock.changePercent >= 0}
-                                light={isLightMode}
-                                period={period}
-                                ohlc={history?.ohlc || []}
-                                ariaLabel={`${symbol} ${period} price history`}
-                            />
-                        </Suspense>
+                        null
                     ) : (
                         <Suspense fallback={<div className="three-candle-loading">Loading 3D candles…</div>}>
                             <ThreeCandlestickChart
@@ -323,7 +355,7 @@ function StockDetails() {
                         </div>
                     </>
                 ) : (
-                    <p>Loading analysis...</p>
+                    <p>AI analysis is unavailable until an analysis service is configured.</p>
                 )}
             </div>
 

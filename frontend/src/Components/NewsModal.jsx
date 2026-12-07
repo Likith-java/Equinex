@@ -2,12 +2,6 @@ import { useEffect } from "react";
 import "./NewsModal.css";
 import { timeAgo } from "../utils/format";
 
-// Link to the full article. The backend should send `url` on every news item;
-// until then (demo data) it falls back to a news search for the headline.
-const articleLink = (item) =>
-  item.url ||
-  `https://www.google.com/search?tbm=nws&q=${encodeURIComponent(`${item.title} ${item.source}`)}`;
-
 // Opens when a news item is clicked on the Market Calendar page.
 function NewsModal({ item, onClose }) {
   useEffect(() => {
@@ -50,7 +44,7 @@ function NewsModal({ item, onClose }) {
         <div className="news-modal-actions">
           <a
             className="news-modal-primary"
-            href={articleLink(item)}
+            href={item.url}
             target="_blank"
             rel="noreferrer"
           >

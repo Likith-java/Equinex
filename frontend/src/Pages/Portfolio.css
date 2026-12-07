@@ -64,12 +64,14 @@
 .holding-row {
   display: grid;
   grid-template-columns:
-    2fr
-    0.7fr
-    1.2fr
-    1.3fr
-    1.3fr
-    1.3fr;
+    minmax(140px, 1.8fr)
+    0.55fr
+    0.95fr
+    0.95fr
+    1fr
+    1fr
+    1fr
+    32px;
 
   align-items: center;
   gap: 15px;
@@ -131,7 +133,7 @@
 
   .holdings-header,
   .holding-row {
-    min-width: 850px;
+    min-width: 1120px;
   }
 }
 
@@ -157,7 +159,7 @@
   }
 
   .holding-row {
-    min-width: 850px;
+    min-width: 1120px;
   }
 }
 
@@ -331,7 +333,7 @@
 /* Add-holding form */
 .portfolio-add-form {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: 1.3fr 1.3fr 0.7fr 0.7fr 1fr auto;
   align-items: end;
   gap: 14px;
   margin-bottom: 18px;
@@ -396,13 +398,13 @@
 /* Holdings table: extra narrow column for the remove button */
 .holdings-header,
 .holding-row {
-  grid-template-columns: 2fr 0.7fr 1.2fr 1.3fr 1.3fr 1.3fr 36px;
+  grid-template-columns: minmax(140px, 1.8fr) 0.55fr 0.95fr 0.95fr 1fr 1fr 1fr 48px;
 }
 
 .holding-remove {
-  width: 30px;
-  height: 30px;
-  padding: 0;
+  min-width: 48px;
+  min-height: 30px;
+  padding: 0 8px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -420,6 +422,22 @@
   margin: 0;
   padding: 22px 25px;
   color: #8fa9c2;
+}
+
+.portfolio-transactions { margin: 28px 0; }
+.portfolio-transaction-row {
+  display: grid;
+  grid-template-columns: 0.6fr 1.5fr 1fr 1fr 1.5fr;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid #1d405c;
+  color: #dce7f4;
+}
+.portfolio-transaction-row time { color: #8fa9c2; font-size: 12px; }
+.app-layout.theme-light .portfolio-transaction-row { color: #1c2938; border-color: #e0e7ef; }
+@media (max-width: 700px) {
+  .portfolio-transaction-row { grid-template-columns: 1fr 1fr; }
 }
 
 /* Personalised insight cards */
@@ -562,7 +580,7 @@
 @media (max-width: 1000px) {
   .holdings-header,
   .holding-row {
-    min-width: 900px;
+    min-width: 1120px;
   }
 
   .portfolio-add-form {

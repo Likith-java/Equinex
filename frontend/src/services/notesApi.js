@@ -1,6 +1,7 @@
 import { getToken, logout } from "../utils/auth";
 
-const API = "http://localhost:5000/api/notes";
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API = `${API_BASE}/api/notes`;
 
 async function call(path = "", options = {}) {
   const res = await fetch(`${API}${path}`, {

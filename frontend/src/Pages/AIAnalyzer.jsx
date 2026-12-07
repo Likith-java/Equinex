@@ -142,11 +142,18 @@ function AIAnalyzer() {
       setAiAnalysisStage(1);
       const analysis = await getAnalysis(symbol);
 
-      if (!quote || !analysis) {
+      if (!quote) {
         setAnalyzedStock(null);
         setProcessingStage(-1);
         setAiAnalysisStage(-1);
         window.alert(`Stock not available. Try ${examples.join(", ")}.`);
+        return;
+      }
+      if (!analysis) {
+        setAnalyzedStock(null);
+        setProcessingStage(-1);
+        setAiAnalysisStage(-1);
+        setAnalysisError("Live market data is available, but an AI analysis service is not configured.");
         return;
       }
 

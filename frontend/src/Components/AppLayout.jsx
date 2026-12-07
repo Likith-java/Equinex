@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { NavLink, Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import {
@@ -16,7 +16,6 @@ import {
     UserIcon,
     LogoutIcon,
 } from "./SidebarIcons";
-import { AUTH_EVENT, getCurrentUser, logout } from "../utils/auth";
 import {
     AUTH_EVENT,
     getCurrentUser,
@@ -29,15 +28,36 @@ import {
 } from "../utils/auth";
 import MarketScene from "./MarketScene";
 import PageTransition from "./PageTransition";
-    fetchNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-} from "../services/notificationsApi";
+import { fetchNotifications, markNotificationRead, markAllNotificationsRead } from "../services/notificationsApi";
 import { timeAgo } from "../utils/format";
-
 import "../Dashboard.css";
 import "./AppLayout.css";
 import "./PageLayout.css";
+
+const NOTIFICATIONS_KEY = "equinex-notifications";
+const CALENDAR_NOTES_KEY = "equinex-calendar-notes";
+const REMINDERS_SENT_KEY = "equinex-reminders-sent";
+
+// Starter notification created for every new account.
+const getDefaultNotifications = () => [
+    {
+        id: 1,
+        title: `Welcome to Equinex, ${getFirstName(getCurrentUser())}`,
+        message: "Explore stock insights and AI analysis.",
+        time: "Just now",
+        read: false,
+        destination: "/dashboard",
+        detail: "Welcome to Equinex! Explore your dashboard for an overview of the stock market and your analysis tools.",
+    },
+];
+
+// Notifications are saved separately for every account.
+const loadNotifications = () => {
+    const saved = readUserJSON(NOTIFICATIONS_KEY, null);
+    // Only accept a real list.
+    if (Array.isArray(saved)) return saved;
+    return getDefaultNotifications();
+};
 
 // Guard: only logged-in users can see the app.
 function AppLayout() {
@@ -91,21 +111,14 @@ function AppShell() {
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [notifications, setNotifications] = useState(loadNotifications);
-    const [notifications, setNotifications] = useState([]);
-
-    // Load this user's notifications from the backend.
-    const refreshNotifications = () =>
-        fetchNotifications()
-            .then((items) =>
-                setNotifications(
-                    items.map((n) => ({
-                        ...n,
-                        time: timeAgo(n.createdAt),
-                        detail: n.message,
-                    }))
-                )
-            )
-            .catch(() => {});
+    const refreshNotifications = useCallback(() => fetchNotifications()
+        .then((items) => setNotifications(items.map((item) => ({
+            ...item,
+            id: item.id || item._id,
+            time: item.createdAt ? timeAgo(item.createdAt) : "Just now",
+            destination: item.destination || "/market-calendar/full",
+        }))))
+        .catch(() => {}), []);
 
     // The account that is logged in right now (name shown in the navbar).
     const [user, setUser] = useState(getCurrentUser);
@@ -118,13 +131,13 @@ function AppShell() {
         () => localStorage.getItem("equinex-notifications-enabled") !== "false"
     );
 
-    // Load notifications from the backend, and check for new ones every 30 seconds.
     useEffect(() => {
         writeUserJSON(NOTIFICATIONS_KEY, notifications);
     }, [notifications]);
 
     useEffect(() => {
-        setMobileMenuOpen(false);
+        const frame = window.requestAnimationFrame(() => setMobileMenuOpen(false));
+        return () => window.cancelAnimationFrame(frame);
     }, [location.pathname]);
 
     useEffect(() => {
@@ -187,10 +200,12 @@ function AppShell() {
         checkReminders();
         const timer = window.setInterval(checkReminders, 15000);
         refreshNotifications();
-        const timer = window.setInterval(refreshNotifications, 30000);
-        return () => window.clearInterval(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        const notificationTimer = window.setInterval(refreshNotifications, 30000);
+        return () => {
+            window.clearInterval(timer);
+            window.clearInterval(notificationTimer);
+        };
+    }, [refreshNotifications]);
 
     // Lock the browser window itself (the app scrolls inside the content area).
     // This is what stops the coloured strip showing above/below when scrolling.
@@ -232,17 +247,17 @@ function AppShell() {
         (notification) => !notification.read
     ).length;
 
+
     const markAllAsRead = () => {
         setNotifications((current) => current.map((item) => ({ ...item, read: true })));
         markAllNotificationsRead().catch(() => {});
     };
 
-    // Opening a notification marks it as read and goes to its page.
+
+    // Opening a notification marks it as read before navigating.
     const openNotification = (notification) => {
         setNotifications((current) =>
-            current.map((item) =>
-                item.id === notification.id ? { ...item, read: true } : item
-            )
+            current.map((item) => item.id === notification.id ? { ...item, read: true } : item)
         );
         markNotificationRead(notification.id).catch(() => {});
 
@@ -284,7 +299,7 @@ function AppShell() {
             );
         };
         const resetNotifications = () => {
-            refreshNotifications();
+            setNotifications(getDefaultNotifications());
         };
 
         window.addEventListener("equinex-theme-change", syncTheme);

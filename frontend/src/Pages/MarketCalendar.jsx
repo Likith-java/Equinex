@@ -56,7 +56,6 @@ function MarketCalendar() {
 
     useEffect(() => {
     fetchNotes().then(setNotes).catch((err) => showToast(err.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
 }, []);
 
     // Close pop-ups with the Escape key.
@@ -276,7 +275,7 @@ const deleteNote = async (id) => {
                 <div className="gcal-legend">
                     <span><i className="blue" /> Earnings</span>
                     <span><i className="green" /> Dividend</span>
-                    
+
                     <span><i className="note" /> My notes</span>
                 </div>
             </section>
