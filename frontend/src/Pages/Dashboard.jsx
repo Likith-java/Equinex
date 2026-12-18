@@ -327,16 +327,54 @@ function Dashboard() {
                 <p className="panel-hint">{moversAsOf ? `IndianAPI snapshot · ${moversAsOf}` : "Provider-reported market losers."}</p>
               </div>
             </div>
-            {losers.length ? losers.map((stock) => (
-              <button type="button" className="stock-row loser-row" key={stock.symbol} onClick={() => navigate(`/stock/${encodeURIComponent(stock.symbol)}`)}>
-                <span>{stock.symbol}</span>
-                <strong className="quote-price">{Number.isFinite(stock.price) ? formatINR(stock.price) : "—"}</strong>
-                <span className={Number.isFinite(stock.changePercent ?? stock.percentChange) ? changeClass(stock.changePercent ?? stock.percentChange) : ""}>
-                  {Number.isFinite(stock.changePercent ?? stock.percentChange) ? formatPercent(stock.changePercent ?? stock.percentChange) : "—"}
-                </span>
-              </button>
-            )) : <p className="empty-market-list">{marketMoversError ? "Market movers are temporarily unavailable." : marketMovers ? "No losers were returned for the current market snapshot." : "Loading market movers…"}</p>}
-          </div>
+            {losers.length ? losers.map((stock, position) => {
+  const isWatched = watchlist.includes(stock.symbol);
+  return (
+    <AnimatedStockCard
+      key={stock.symbol}
+      className="stock-row loser-row"
+      {...stockLinkProps(stock)}
+    >
+      <span className="stock-rank">{String(position + 1).padStart(2, "0")}</span>
+      <div>
+        <strong>{stock.symbol}</strong>
+        <small>{stock.exchange}</small>
+      </div>
+      <motion.strong
+        key={stock.price}
+        className="quote-price"
+        initial={reduceMotion ? false : { opacity: 0.5, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.32 }}
+      >
+        {Number.isFinite(stock.price) ? formatINR(stock.price) : "—"}
+      </motion.strong>
+      <span className={Number.isFinite(stock.changePercent ?? stock.percentChange) ? changeClass(stock.changePercent ?? stock.percentChange) : ""}>
+        {Number.isFinite(stock.changePercent ?? stock.percentChange) ? formatPercent(stock.changePercent ?? stock.percentChange) : "—"}
+      </span>
+      <button
+        type="button"
+        className={`watch-toggle ${isWatched ? "is-watched" : ""}`}
+        aria-label={`${isWatched ? "Remove" : "Add"} ${stock.symbol} ${isWatched ? "from" : "to"} watchlist`}
+        aria-pressed={isWatched}
+        title={`${isWatched ? "Remove from" : "Add to"} watchlist`}
+        onClick={(event) => toggleWatchlist(event, stock.symbol)}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path
+            d="m10 2.2 2.35 4.76 5.25.76-3.8 3.7.9 5.23L10 14.18l-4.7 2.47.9-5.23-3.8-3.7 5.25-.76L10 2.2Z"
+            fill={isWatched ? "#398bff" : "none"}
+            stroke={isWatched ? "#398bff" : "currentColor"}
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </AnimatedStockCard>
+  );
+}) : <p className="empty-market-list">{marketMoversError ? "Market movers are temporarily unavailable." : marketMovers ? "No losers were returned for the current market snapshot." : "Loading market movers…"}</p>}
+            </div>
         </div>
 
         <div className="panel watchlist-panel">
