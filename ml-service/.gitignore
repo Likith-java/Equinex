@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual envs / tooling
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Data: raw market files are reproducible via `data/download_data.py`
+# and may be large / subject to licensing — keep them out of version control.
+data/raw/
+data/reports/
+data/processed/
+tmp/
+
+# Trained artifacts
+saved_models/
+*.h5
+*.keras
+*.pt
+*.pth
+*.onnx
+
+# The real trained artifacts used by the API are tracked explicitly
+!inference/artifacts/
+!inference/artifacts/*.pt
+!inference/artifacts/*.joblib
+!inference/artifacts/*.json
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# OS
+Thumbs.db
+.DS_Store

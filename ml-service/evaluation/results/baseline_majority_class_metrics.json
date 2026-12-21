@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "baseline": "majority_class",
+  "purpose": "reference baseline for CNN / CNN-LSTM / CNN-GRU / ensemble; not a performance target",
+  "n_train": 80,
+  "n_test": 13,
+  "metrics": {
+    "n_samples": 13,
+    "accuracy": 0.3846,
+    "directional_accuracy": 0.5556,
+    "macro_f1": 0.1852,
+    "weighted_f1": 0.2137,
+    "class_balance": {
+      "UP": 0.3076923076923077,
+      "DOWN": 0.38461538461538464,
+      "SIDEWAYS": 0.3076923076923077
+    },
+    "per_class": {
+      "UP": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 4
+      },
+      "DOWN": {
+        "precision": 0.3846,
+        "recall": 1.0,
+        "f1": 0.5556,
+        "support": 5
+      },
+      "SIDEWAYS": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 4
+      }
+    }
+  },
+  "confusion_matrix": [
+    [
+      0,
+      4,
+      0
+    ],
+    [
+      0,
+      5,
+      0
+    ],
+    [
+      0,
+      4,
+      0
+    ]
+  ],
+  "class_names": [
+    "UP",
+    "DOWN",
+    "SIDEWAYS"
+  ],
+  "random_seed": 42,
+  "leakage_guarantees": {
+    "no_shuffle_before_sequences": true,
+    "no_future_values_in_window": true,
+    "scaler_fit_on_train_only": true,
+    "test_used_for_reporting_only": true,
+    "test_not_used_for_model_selection": true
+  }
+}

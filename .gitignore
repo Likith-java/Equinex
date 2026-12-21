@@ -1,0 +1,14 @@
+# Python bytecode / cache
+__pycache__/
+*.py[cod]
+
+# Dependency and build output
+node_modules/
+dist/
+
+# Local secrets (each app also ignores its own .env)
+.env
+
+# OS files
+.DS_Store
+Thumbs.db

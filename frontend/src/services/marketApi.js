@@ -1,6 +1,7 @@
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const MARKET_API = `${API_BASE}/api/market`;
 const STOCK_API = `${API_BASE}/api/stocks`;
+const ANALYSIS_API = `${API_BASE}/api/analysis`;
 const UPSTOX_MARKET_API = `${API_BASE}/api/upstox/market`;
 export const PRIMARY_MARKET_INDEX_NAMES = Object.freeze(["NIFTY 50", "SENSEX", "BANK NIFTY"]);
 
@@ -10,7 +11,12 @@ async function request(path, options = {}, baseUrl = MARKET_API) {
   try {
     const response = await fetch(`${baseUrl}${path}`, { ...options, signal: controller.signal });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error || payload.message || `Market data request failed (${response.status}).`);
+    if (!response.ok) {
+      const error = new Error(payload.error || payload.message || `Market data request failed (${response.status}).`);
+      error.status = response.status;
+      error.code = payload.code;
+      throw error;
+    }
     return payload;
   } catch (error) {
     if (error.name === "AbortError") throw new Error("The market data request timed out. Please retry.", { cause: error });
@@ -51,8 +57,22 @@ export const getStockHistory = (symbol, period = "1D", instrumentKey = "") => {
   return stockRequest(`/history/${encodeURIComponent(String(symbol || "").trim().toUpperCase())}?${params}`);
 };
 
-export async function getAnalysis() {
-  return null;
+// Tickers available in the ML dataset. The autocomplete and "Try:" chips use
+// this instead of live-market stocks so every suggestion can be analysed.
+export async function getAnalysisSymbols() {
+  const payload = await request("/symbols", {}, ANALYSIS_API);
+  return dataOf(payload);
+}
+
+// Calls the Equinex backend adapter, which forwards to the private ML service.
+// The browser never talks to the FastAPI service directly.
+export async function getAnalysis(symbol) {
+  const payload = await request("", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ symbol: String(symbol || "").trim().toUpperCase() }),
+  }, ANALYSIS_API);
+  return dataOf(payload);
 }
 
 export async function getIndices() {

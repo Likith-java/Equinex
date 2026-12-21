@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test src/technical-analysis/indicatorEngine.test.js",
+    "test": "node --test src/technical-analysis/indicatorEngine.test.js src/services/marketApi.test.js src/services/analysisApi.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -100,6 +100,12 @@
   margin-top: 0;
 }
 
+.analyzer-dataset-note {
+  margin: -4px 0 0 !important;
+  font-size: 12px;
+  color: #6b8ba6 !important;
+}
+
 .analyzer-search {
   display: flex;
   gap: 12px;
@@ -1185,6 +1191,13 @@
   font-size: 13px;
 }
 
+.ai-chart-unavailable {
+  margin: 0;
+  color: #8fa9c2;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .app-layout.theme-light .analysis-pipeline {
   border-color: #c9dff2;
   background: linear-gradient(135deg, #f3f9ff, #ffffff);
@@ -1220,6 +1233,14 @@
 
 .app-layout.theme-light .analysis-error {
   color: #b42336 !important;
+}
+
+.app-layout.theme-light .analyzer-dataset-note {
+  color: #64748b !important;
+}
+
+.app-layout.theme-light .ai-chart-unavailable {
+  color: #64748b;
 }
 
 @keyframes pipeline-pulse {

@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import "./AIAnalyzer.css";
 import useAsyncData from "../hooks/useAsyncData";
-import { getAnalysis, getStock, getStockHistory, getStocks } from "../services/marketApi";
+import { getAnalysis, getAnalysisSymbols, getStock, getStockHistory } from "../services/marketApi";
 import { addHistoryRecord, HISTORY_RETENTION_DAYS } from "../utils/historyStore";
 import { formatINR } from "../utils/format";
 
@@ -20,6 +20,10 @@ const PROCESSING_STAGES = [
   "Generating market insights",
   "Displaying analysis results",
 ];
+
+// These tickers are all present in the 260-stock ML dataset. They are shown
+// before the dataset request resolves and used as the default "Try:" chips.
+const PREFERRED_EXAMPLES = ["IDEA", "YESBANK", "TATAPOWER", "RELIANCE"];
 
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -40,6 +44,7 @@ function AIAnalyzer() {
   const [analysisError, setAnalysisError] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [chartUnavailable, setChartUnavailable] = useState(false);
 
   useGSAP(() => {
     if (reduceMotion) return;
@@ -59,9 +64,15 @@ function AIAnalyzer() {
       .from(".ai-chart-card", { opacity: 0.84, y: 14, duration: 0.4 }, "-=0.12");
   }, { scope: pageRef, dependencies: [analyzedStock, reduceMotion], revertOnUpdate: true });
 
-  const { data: stocks } = useAsyncData(getStocks, []);
-  const popular = (stocks || []).slice(0, 4).map((s) => s.symbol);
-  const examples = popular.length ? popular : ["RELIANCE", "TCS", "INFY", "HDFCBANK"];
+  const { data: datasetSymbols } = useAsyncData(getAnalysisSymbols, []);
+  const symbols = Array.isArray(datasetSymbols) ? datasetSymbols : [];
+
+  // Chips and suggestions come from the ML dataset, never from live quotes.
+  // Until the dataset loads, use the preferred symbols (all present in it).
+  const available = new Set(symbols.map((item) => item.symbol));
+  const preferred = available.size ? PREFERRED_EXAMPLES.filter((symbol) => available.has(symbol)) : [];
+  const rest = symbols.map((item) => item.symbol).filter((symbol) => !preferred.includes(symbol));
+  const examples = available.size ? [...preferred, ...rest].slice(0, 4) : PREFERRED_EXAMPLES;
 
   // Suggestions follow what the user has typed: symbols that start with the typed
   // letters come first (A-Z), then stocks whose company name has a word starting
@@ -70,12 +81,12 @@ function AIAnalyzer() {
   const bySymbol = (a, b) => a.symbol.localeCompare(b.symbol);
   const suggestions = query
     ? [
-        ...(stocks || []).filter((item) => item.symbol.toUpperCase().startsWith(query)).sort(bySymbol),
-        ...(stocks || [])
+        ...symbols.filter((item) => item.symbol.toUpperCase().startsWith(query)).sort(bySymbol),
+        ...symbols
           .filter(
             (item) =>
               !item.symbol.toUpperCase().startsWith(query) &&
-              item.company
+              String(item.company || "")
                 .toUpperCase()
                 .split(/[\s.,&()-]+/)
                 .some((word) => word.startsWith(query))
@@ -118,7 +129,12 @@ function AIAnalyzer() {
   useEffect(() => {
     setAiAnalysisStage(historyItem ? 4 : -1);
     if (!historyItem) return () => setAiAnalysisStage(-1);
-    getStockHistory(historyItem.name, "1M").then(setSeries);
+    getStockHistory(historyItem.name, "1M")
+      .then((series) => {
+        setSeries(series);
+        setChartUnavailable(!series?.data?.length);
+      })
+      .catch(() => setChartUnavailable(true));
     window.history.replaceState({}, document.title);
     return () => setAiAnalysisStage(-1);
   }, [historyItem, setAiAnalysisStage]);
@@ -133,27 +149,36 @@ function AIAnalyzer() {
     setProcessingStage(0);
     setAiAnalysisStage(0);
     try {
-      const [quote, history] = await Promise.all([
+      // A prediction comes from the ML dataset. Live quote/chart data is only
+      // presentation, so a missing provider quote must never block the result.
+      const [quoteResult, historyResult, analysisResult] = await Promise.allSettled([
         getStock(symbol),
         getStockHistory(symbol, "1M"),
+        getAnalysis(symbol),
       ]);
 
       setProcessingStage(1);
       setAiAnalysisStage(1);
-      const analysis = await getAnalysis(symbol);
 
-      if (!quote) {
+      if (analysisResult.status === "rejected") {
+        const error = analysisResult.reason;
+        console.error("Could not complete stock analysis:", error);
         setAnalyzedStock(null);
         setProcessingStage(-1);
         setAiAnalysisStage(-1);
-        window.alert(`Stock not available. Try ${examples.join(", ")}.`);
+        // Controlled backend errors carry a status and a safe, user-facing message.
+        setAnalysisError(error?.status
+          ? error.message
+          : "The AI analysis service did not return a result. Please try again.");
         return;
       }
+
+      const analysis = analysisResult.value;
       if (!analysis) {
         setAnalyzedStock(null);
         setProcessingStage(-1);
         setAiAnalysisStage(-1);
-        setAnalysisError("Live market data is available, but an AI analysis service is not configured.");
+        setAnalysisError("The AI analysis service did not return a result. Please try again.");
         return;
       }
 
@@ -161,10 +186,13 @@ function AIAnalyzer() {
       setAiAnalysisStage(2);
       await nextPaint();
 
+      const quote = quoteResult.status === "fulfilled" ? quoteResult.value : null;
+      const history = historyResult.status === "fulfilled" ? historyResult.value : { labels: [], data: [] };
+      const datasetMatch = symbols.find((item) => item.symbol === symbol);
       const result = {
-        name: quote.symbol,
-        company: quote.company,
-        price: formatINR(quote.price),
+        name: quote?.symbol || datasetMatch?.symbol || symbol,
+        company: quote?.company || datasetMatch?.company || "AI dataset stock",
+        price: Number.isFinite(quote?.price) ? formatINR(quote.price) : "—",
         trend: analysis.trend,
         confidence: `${analysis.confidence}%`,
         risk: analysis.risk,
@@ -177,6 +205,7 @@ function AIAnalyzer() {
       setStock(symbol);
       setAnalyzedStock(result);
       setSeries(history);
+      setChartUnavailable(!history?.data?.length);
       try {
         addHistoryRecord(result);
       } catch (error) {
@@ -185,11 +214,6 @@ function AIAnalyzer() {
       }
       setProcessingStage(4);
       setAiAnalysisStage(4);
-    } catch (error) {
-      console.error("Could not complete stock analysis:", error);
-      setAnalysisError("The analysis request could not be completed. Please try again.");
-      setProcessingStage(-1);
-      setAiAnalysisStage(-1);
     } finally {
       setBusy(false);
     }
@@ -204,6 +228,9 @@ function AIAnalyzer() {
           <p className="ai-network-note">
             The network visualization is decorative; analysis results come from the market analysis service.
           </p>
+          <p className="ai-network-note">
+            Predictions are generated using the latest historical data available in the ML dataset.
+          </p>
         </div>
         <span className="ai-heading-badge">AI-POWERED ANALYSIS</span>
       </div>
@@ -211,12 +238,15 @@ function AIAnalyzer() {
       <div className="analyzer-search-card">
         <h2>Analyze a Stock</h2>
         <p>Enter a stock to generate an AI-based analysis.</p>
+        <p className="analyzer-dataset-note">
+          Suggestions are limited to stocks available in the ML dataset.
+        </p>
 
         <div className="analyzer-search">
           <div className="analyzer-input-wrap">
             <input
               type="text"
-              placeholder={`Enter stock  e.g. ${examples[0]}`}
+              placeholder={`Enter stock  e.g. ${examples[0] || "IDEA"}`}
               value={stock}
               autoComplete="off"
               role="combobox"
@@ -319,7 +349,7 @@ function AIAnalyzer() {
             </div>
             <div className="analyzed-price">
               <span>Price at analysis</span>
-              <strong>{analyzedStock.price}</strong>
+              <strong>{analyzedStock.price === "—" ? "Not available" : analyzedStock.price}</strong>
             </div>
           </div>
 
@@ -368,15 +398,22 @@ function AIAnalyzer() {
               <h2>Trend Analysis</h2>
               <p>Recent market movement (last month)</p>
             </div>
-            <Suspense fallback={<div className="real-chart" aria-label="Loading chart" />}>
-              <ChartAnimation
-                labels={series.labels}
-                values={series.data}
-                positive={(series.data[series.data.length - 1] ?? 0) >= (series.data[0] ?? 0)}
-                period="1M"
-                ariaLabel={`${analyzedStock.name} recent market movement`}
-              />
-            </Suspense>
+            {chartUnavailable ? (
+              <p className="ai-chart-unavailable">
+                Live price history is not available for this stock from the market provider.
+                The prediction above uses the ML dataset, not this chart.
+              </p>
+            ) : (
+              <Suspense fallback={<div className="real-chart" aria-label="Loading chart" />}>
+                <ChartAnimation
+                  labels={series.labels}
+                  values={series.data}
+                  positive={(series.data[series.data.length - 1] ?? 0) >= (series.data[0] ?? 0)}
+                  period="1M"
+                  ariaLabel={`${analyzedStock.name} recent market movement`}
+                />
+              </Suspense>
+            )}
           </div>
 
           <p className="ai-save-note" style={{ fontSize: 12, opacity: 0.7 }}>

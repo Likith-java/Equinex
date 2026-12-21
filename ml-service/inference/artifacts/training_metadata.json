@@ -1,0 +1,82 @@
+{
+  "created_at_utc": "2026-12-18T07:03:20.320667+00:00",
+  "dataset_version": "v1.0",
+  "data_source": "yfinance",
+  "symbols_processed": 260,
+  "symbols_skipped": 0,
+  "symbols_failed": 0,
+  "window_size": 30,
+  "train_stride": 5,
+  "feature_columns": [
+    "RETURN",
+    "PRICE_CHANGE",
+    "SMA_10",
+    "SMA_20",
+    "SMA_50",
+    "EMA_10",
+    "EMA_20",
+    "EMA_50",
+    "RSI_14",
+    "MACD",
+    "MACD_SIGNAL",
+    "MACD_HIST",
+    "MOMENTUM_10",
+    "VOLATILITY_10",
+    "VOLATILITY_20",
+    "VOLUME_CHANGE"
+  ],
+  "class_names": [
+    "UP",
+    "DOWN",
+    "SIDEWAYS"
+  ],
+  "epochs": 10,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "random_seed": 42,
+  "fold_sizes": {
+    "train": 95426,
+    "validation": 19621,
+    "test": 13092
+  },
+  "class_distribution": {
+    "train": {
+      "UP": 44406,
+      "DOWN": 41083,
+      "SIDEWAYS": 9937
+    },
+    "validation": {
+      "UP": 9767,
+      "DOWN": 7670,
+      "SIDEWAYS": 2184
+    },
+    "test": {
+      "UP": 5526,
+      "DOWN": 5956,
+      "SIDEWAYS": 1610
+    }
+  },
+  "models": {
+    "cnn": {
+      "val_loss": 0.9666,
+      "val_accuracy": 0.4898,
+      "test_loss": 0.9875,
+      "test_accuracy": 0.4252,
+      "final_train_loss": 0.9501447036068799
+    },
+    "cnn_lstm": {
+      "val_loss": 0.9658,
+      "val_accuracy": 0.4664,
+      "test_loss": 0.9886,
+      "test_accuracy": 0.4303,
+      "final_train_loss": 0.943701055875989
+    },
+    "cnn_gru": {
+      "val_loss": 0.9697,
+      "val_accuracy": 0.4571,
+      "test_loss": 0.9863,
+      "test_accuracy": 0.4422,
+      "final_train_loss": 0.9419867952588074
+    }
+  }
+}
